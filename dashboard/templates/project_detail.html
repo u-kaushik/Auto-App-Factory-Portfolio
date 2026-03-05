@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} - App Factory{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="/projects" class="text-blue-400 hover:text-blue-300 text-sm">&larr; Back to Projects</a>
+</div>
+
+<div class="flex items-center justify-between mb-6">
+    <div>
+        <h1 class="text-2xl font-bold">{{ project.name }}</h1>
+        <p class="text-gray-400">{{ project.id }}</p>
+    </div>
+    <div class="text-right">
+        {% if project.status == "active" %}
+        <span class="px-3 py-1 rounded-full text-sm bg-blue-500/20 text-blue-400">Active</span>
+        {% elif project.status == "completed" %}
+        <span class="px-3 py-1 rounded-full text-sm bg-green-500/20 text-green-400">Shipped</span>
+        {% elif project.status == "needs_human_review" %}
+        <span class="px-3 py-1 rounded-full text-sm bg-red-500/20 text-red-400">Needs Review</span>
+        {% elif project.status == "failed" %}
+        <span class="px-3 py-1 rounded-full text-sm bg-gray-500/20 text-gray-400">Failed</span>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="bg-gray-800 rounded-lg p-4 border border-gray-700 mb-6">
+    <div class="flex justify-between text-sm text-gray-400 mb-2">
+        <span>Progress: {{ project.current_phase | capitalize }}</span>
+        <span>{{ progress }}%</span>
+    </div>
+    <div class="w-full bg-gray-700 rounded-full h-3">
+        <div class="bg-blue-500 h-3 rounded-full transition-all" style="width: {{ progress }}%"></div>
+    </div>
+    <!-- Phase markers -->
+    <div class="flex justify-between mt-2 text-xs text-gray-500">
+        {% for phase in phases %}
+        {% if phase != "completed" %}
+        <span class="{% if phase == project.current_phase %}text-blue-400 font-medium{% endif %}">
+            {{ phase[:3] | capitalize }}
+        </span>
+        {% endif %}
+        {% endfor %}
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- One Pager -->
+    <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+        <h2 class="text-lg font-semibold mb-4">One Pager</h2>
+        {% if one_pager %}
+        <div class="space-y-4 text-sm">
+            {% if one_pager.app_name %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">App Name</h3>
+                <p class="text-white font-medium">{{ one_pager.app_name }}</p>
+            </div>
+            {% endif %}
+            {% if one_pager.tagline %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">Tagline</h3>
+                <p class="text-gray-300">{{ one_pager.tagline }}</p>
+            </div>
+            {% endif %}
+            {% if one_pager.description %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">Description</h3>
+                <p class="text-gray-300">{{ one_pager.description }}</p>
+            </div>
+            {% endif %}
+            {% if one_pager.target_user %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">Target User</h3>
+                <p class="text-gray-300">{{ one_pager.target_user }}</p>
+            </div>
+            {% endif %}
+            {% if one_pager.pain_points_addressed %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">Pain Points</h3>
+                <ul class="list-disc list-inside text-gray-300">
+                    {% for point in one_pager.pain_points_addressed %}
+                    <li>{{ point }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% if one_pager.core_features %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">Features</h3>
+                <ul class="space-y-1">
+                    {% for feature in one_pager.core_features %}
+                    <li class="text-gray-300">
+                        {% if feature is mapping %}
+                        <span class="font-medium">{{ feature.name }}</span> - {{ feature.description }}
+                        {% else %}
+                        {{ feature }}
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% if one_pager.monetization_strategy %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">Monetization</h3>
+                <p class="text-gray-300">{{ one_pager.monetization_strategy }}</p>
+                {% if one_pager.monetization_details %}
+                <p class="text-gray-400 text-xs mt-1">{{ one_pager.monetization_details }}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% elif project.one_pager %}
+        <div class="space-y-3 text-sm">
+            {% if project.one_pager.pain_points %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">Pain Points</h3>
+                <ul class="list-disc list-inside text-gray-300">
+                    {% for point in project.one_pager.pain_points %}
+                    <li>{{ point }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% if project.one_pager.features %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">Features</h3>
+                <ul class="list-disc list-inside text-gray-300">
+                    {% for f in project.one_pager.features %}
+                    <li>{{ f }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% if project.one_pager.monetization_strategy %}
+            <div>
+                <h3 class="text-gray-400 uppercase tracking-wide text-xs mb-1">Monetization</h3>
+                <p class="text-gray-300">{{ project.one_pager.monetization_strategy }}</p>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="text-gray-500">One pager not yet generated.</p>
+        {% endif %}
+    </div>
+
+    <!-- Phase History -->
+    <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+        <h2 class="text-lg font-semibold mb-4">Phase History</h2>
+        {% if project.phase_history %}
+        <div class="space-y-3">
+            {% for entry in project.phase_history %}
+            <div class="flex items-start space-x-3">
+                <div class="w-2 h-2 rounded-full mt-2 {% if entry.completed_at %}bg-green-400{% else %}bg-blue-400 animate-pulse{% endif %}"></div>
+                <div class="flex-1">
+                    <div class="flex justify-between">
+                        <span class="font-medium text-gray-200">{{ entry.phase | capitalize }}</span>
+                        {% if entry.agent_model %}
+                        <span class="text-xs text-gray-500">{{ entry.agent_model }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="text-xs text-gray-500">
+                        Started: {{ entry.started_at[:19] }}
+                        {% if entry.completed_at %}
+                        | Completed: {{ entry.completed_at[:19] }}
+                        {% else %}
+                        | <span class="text-blue-400">In Progress</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-gray-500">No phase history yet.</p>
+        {% endif %}
+
+        {% if project.errors %}
+        <h3 class="text-sm font-semibold mt-6 mb-2 text-red-400">Errors</h3>
+        <ul class="space-y-1 text-sm text-red-300">
+            {% for err in project.errors %}
+            <li>{{ err }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Logs -->
+{% if project.logs %}
+<div class="bg-gray-800 rounded-lg p-6 border border-gray-700 mt-6">
+    <h2 class="text-lg font-semibold mb-4">Agent Logs</h2>
+    <div class="space-y-1 font-mono text-xs max-h-96 overflow-y-auto">
+        {% for log in project.logs | reverse %}
+        <div class="flex space-x-2 {% if log.level == 'error' %}text-red-400{% elif log.level == 'warning' %}text-yellow-400{% else %}text-blue-300{% endif %}">
+            <span class="text-gray-500 shrink-0">{{ log.timestamp[:19] }}</span>
+            <span class="text-gray-500 shrink-0">[{{ log.phase }}]</span>
+            <span>{{ log.message }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
