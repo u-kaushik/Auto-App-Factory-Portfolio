@@ -1,5 +1,6 @@
 """Shared helpers for project display across dashboard routes."""
 
+from config.settings import AGENT_PERSONAS
 from orchestrator.project_manager import PHASES
 
 # --- Constants ---
@@ -16,15 +17,15 @@ COLOR_PALETTE = [
 ]
 
 PHASE_LABELS = {
-    "research": "Researching",
-    "ideation": "Ideating",
-    "build": "Building",
-    "review": "Reviewing",
-    "quality_gates": "Quality check",
-    "monetization": "Monetization",
-    "app_store_prep": "App Store prep",
-    "promo_video": "Promo video",
-    "marketing": "Marketing",
+    "research": "Sola researching",
+    "ideation": "Archie validating",
+    "build": "Kai building",
+    "review": "Iris reviewing",
+    "quality_gates": "Iris checking quality",
+    "monetization": "Archie pricing",
+    "app_store_prep": "Echo writing listing",
+    "promo_video": "Luna creating video",
+    "marketing": "Echo marketing",
     "completed": "Shipped",
     "needs_human_review": "Needs review",
 }
@@ -49,15 +50,21 @@ def phase_label(phase: str) -> str:
     return PHASE_LABELS.get(phase, phase.replace("_", " ").title())
 
 
+def phase_agent(phase: str) -> dict:
+    """Get the agent persona for a given phase."""
+    return AGENT_PERSONAS.get(phase, AGENT_PERSONAS.get("orchestrator"))
+
+
 def last_phase_status(project) -> str:
     """Get a short status string from the last phase history entry."""
     if not project.phase_history:
         return ""
     last = project.phase_history[-1]
-    label = last.phase.upper().replace("_", " ")
+    agent = phase_agent(last.phase)
+    agent_name = agent["name"] if agent else "Agent"
     if last.completed_at:
-        return f"{label} complete"
-    return f"{label} in progress"
+        return f"{agent_name} finished {last.phase.replace('_', ' ')}"
+    return f"{agent_name} working on {last.phase.replace('_', ' ')}"
 
 
 def project_color(name: str) -> str:

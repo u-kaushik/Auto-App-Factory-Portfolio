@@ -1,4 +1,4 @@
-"""Phase 1: Research agent - scans for pain points and market opportunities."""
+"""Phase 1: Research agent (Sola) - scans for pain points and market opportunities."""
 
 import json
 import logging
@@ -16,7 +16,7 @@ class ResearchAgent(BaseAgent):
     model = settings.routing_model
 
     async def execute(self) -> AgentResult:
-        self.log("Starting market research")
+        self.log("Sola starting market research")
 
         # Get the topic from the one-pager's initial research_findings, or use the project name
         topic = self.project.name

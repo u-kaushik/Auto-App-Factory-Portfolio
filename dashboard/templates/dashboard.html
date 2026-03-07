@@ -83,6 +83,9 @@
                                 <div class="font-semibold text-sm text-gray-900">{{ item.project.name }}</div>
                                 <div class="flex items-center space-x-1.5 mt-0.5">
                                     <span class="status-dot pulse-dot active"></span>
+                                    {% if item.agent %}
+                                    <span class="inline-flex items-center justify-center w-4 h-4 rounded-full {{ item.agent.color }} text-white text-[0.45rem] font-bold mr-0.5">{{ item.agent.avatar }}</span>
+                                    {% endif %}
                                     <span class="text-xs text-gray-500 truncate">{{ item.status_text }}</span>
                                 </div>
                             </div>
@@ -91,7 +94,7 @@
                                     <div class="progress-bar-fill {{ item.progress_color }}" style="width: {{ item.progress }}%"></div>
                                 </div>
                             </div>
-                            <span class="text-xs text-gray-400 mr-4 w-20 text-right hidden md:inline">{{ item.phase_label }}</span>
+                            <span class="text-xs text-gray-400 mr-4 w-24 text-right hidden md:inline">{{ item.phase_label }}</span>
                             {% if item.project.quality_score is not none %}
                             <span class="score-badge {% if item.project.quality_score >= 8 %}bg-green-100 text-green-700{% elif item.project.quality_score >= 5 %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %} mr-3">
                                 {{ item.project.quality_score }}
@@ -345,11 +348,12 @@
                         <div class="py-1 border-b border-gray-50">
                             <div class="flex items-center space-x-1">
                                 <span class="text-gray-400" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
+                                <span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-white text-[0.4rem] font-bold" :class="agentColor(entry.phase)" x-text="agentAvatar(entry.phase)"></span>
                                 <span class="font-semibold" :class="{
                                     'text-red-500': entry.level === 'error' || entry.event === 'error',
                                     'text-yellow-500': entry.level === 'warning' || entry.event === 'warning',
                                     'text-blue-500': entry.level !== 'error' && entry.level !== 'warning' && entry.event !== 'error' && entry.event !== 'warning'
-                                }" x-text="entry.phase || entry.event || 'info'"></span>
+                                }" x-text="agentName(entry.phase)"></span>
                             </div>
                             <div class="text-gray-600 mt-0.5 break-words" x-text="entry.message || JSON.stringify(entry)"></div>
                         </div>
@@ -388,6 +392,19 @@
 {% block scripts %}
 <script>
 function dashboardApp() {
+    const agents = {
+        research: { name: 'Sola', avatar: 'SO', color: 'bg-amber-500' },
+        ideation: { name: 'Archie', avatar: 'AR', color: 'bg-purple-500' },
+        build: { name: 'Kai', avatar: 'KA', color: 'bg-blue-500' },
+        review: { name: 'Iris', avatar: 'IR', color: 'bg-emerald-500' },
+        quality_gates: { name: 'Iris', avatar: 'IR', color: 'bg-emerald-500' },
+        monetization: { name: 'Archie', avatar: 'AR', color: 'bg-purple-500' },
+        app_store_prep: { name: 'Echo', avatar: 'EC', color: 'bg-pink-500' },
+        promo_video: { name: 'Luna', avatar: 'LU', color: 'bg-cyan-500' },
+        marketing: { name: 'Echo', avatar: 'EC', color: 'bg-pink-500' },
+    };
+    const defaultAgent = { name: 'Jarvis', avatar: 'JV', color: 'bg-indigo-500' };
+
     return {
         expanded: null,
         queueTab: 'queued',
@@ -397,6 +414,9 @@ function dashboardApp() {
         feedConnected: false,
         feedIdx: 0,
         ws: null,
+        agentName(phase) { return (agents[phase] || defaultAgent).name; },
+        agentAvatar(phase) { return (agents[phase] || defaultAgent).avatar; },
+        agentColor(phase) { return (agents[phase] || defaultAgent).color; },
         stats: {
             building: {{ building_count }},
             shipped: {{ shipped_count }},

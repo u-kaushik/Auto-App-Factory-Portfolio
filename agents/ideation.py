@@ -1,4 +1,4 @@
-"""Phase 2: Ideation & validation agent - validates research and produces a one-pager."""
+"""Phase 2: Ideation & validation agent (Archie) - validates research and produces a one-pager."""
 
 import json
 import logging
@@ -16,7 +16,7 @@ class IdeationAgent(BaseAgent):
     model = settings.routing_model
 
     async def execute(self) -> AgentResult:
-        self.log("Starting idea validation")
+        self.log("Archie starting idea validation")
 
         # Load research output
         research_path = settings.outputs_dir / self.project.id / "research.json"

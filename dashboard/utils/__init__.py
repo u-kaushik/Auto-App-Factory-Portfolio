@@ -3,6 +3,7 @@
 from dashboard.utils.project_helpers import (
     phase_progress,
     phase_label,
+    phase_agent,
     last_phase_status,
     project_color,
     project_initials,
@@ -15,6 +16,7 @@ from dashboard.utils.project_helpers import (
 __all__ = [
     "phase_progress",
     "phase_label",
+    "phase_agent",
     "last_phase_status",
     "project_color",
     "project_initials",

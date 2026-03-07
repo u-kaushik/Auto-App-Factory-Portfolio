@@ -6,11 +6,12 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
 
-from config.settings import settings
+from config.settings import settings, AGENT_PERSONAS
 from orchestrator.project_manager import list_projects, load_queue
 from dashboard.utils import (
     phase_progress,
     phase_label,
+    phase_agent,
     last_phase_status,
     project_color,
     project_initials,
@@ -37,6 +38,7 @@ def _load_one_pager(project_id: str) -> dict | None:
 def _enrich_project(project) -> dict:
     """Build enriched display data for a single active project."""
     progress = phase_progress(project.current_phase)
+    agent = phase_agent(project.current_phase)
     return {
         "project": project,
         "progress": progress,
@@ -46,6 +48,7 @@ def _enrich_project(project) -> dict:
         "initials": project_initials(project.name),
         "progress_color": progress_color(progress),
         "one_pager": _load_one_pager(project.id),
+        "agent": agent,
     }
 
 
@@ -96,6 +99,7 @@ async def dashboard_overview(request: Request):
         "shipped_projects": shipped_data,
         "action_items": _build_action_items(needs_attention, active),
         "queue_items": queue,
+        "agent_personas": AGENT_PERSONAS,
     })
 
 
