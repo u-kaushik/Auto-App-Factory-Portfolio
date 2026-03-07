@@ -7,9 +7,9 @@
     <a href="/projects" class="text-blue-600 hover:text-blue-700 text-sm font-medium">&larr; Back to Projects</a>
 </div>
 
-<div class="flex items-center justify-between mb-6">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-2">
     <div>
-        <h1 class="text-2xl font-bold text-gray-900">{{ project.name }}</h1>
+        <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ project.name }}</h1>
         <p class="text-sm text-gray-400 mt-0.5">{{ project.id }}</p>
     </div>
     <div>
@@ -26,7 +26,7 @@
 </div>
 
 <!-- Progress Bar -->
-<div class="bg-white rounded-xl p-5 border border-gray-200 shadow-sm mb-6">
+<div class="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 shadow-sm mb-6">
     <div class="flex justify-between text-sm mb-2">
         <span class="font-medium text-gray-700">{{ project.current_phase | replace("_", " ") | capitalize }}</span>
         <span class="text-gray-400">{{ progress }}%</span>
@@ -34,7 +34,7 @@
     <div class="progress-bar h-2">
         <div class="progress-bar-fill bg-blue-500 h-2" style="width: {{ progress }}%"></div>
     </div>
-    <div class="flex justify-between mt-2 text-xs text-gray-400">
+    <div class="hidden sm:flex justify-between mt-2 text-xs text-gray-400">
         {% for phase in phases %}
         {% if phase != "completed" %}
         <span class="{% if phase == project.current_phase %}text-blue-600 font-semibold{% endif %}">
@@ -47,7 +47,7 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <!-- One Pager -->
-    <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+    <div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
         <h2 class="text-base font-semibold text-gray-900 mb-4">One Pager</h2>
         {% if one_pager %}
         <div class="space-y-4 text-sm">
@@ -152,15 +152,15 @@
     </div>
 
     <!-- Phase History -->
-    <div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm">
+    <div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
         <h2 class="text-base font-semibold text-gray-900 mb-4">Phase History</h2>
         {% if project.phase_history %}
         <div class="space-y-3">
             {% for entry in project.phase_history %}
             <div class="flex items-start space-x-3">
-                <div class="w-2 h-2 rounded-full mt-2 {% if entry.completed_at %}bg-green-500{% else %}bg-blue-500 pulse-dot{% endif %}"></div>
-                <div class="flex-1">
-                    <div class="flex justify-between">
+                <div class="w-2 h-2 rounded-full mt-2 flex-shrink-0 {% if entry.completed_at %}bg-green-500{% else %}bg-blue-500 pulse-dot{% endif %}"></div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5">
                         <span class="font-medium text-sm text-gray-900">{{ entry.phase | replace("_", " ") | capitalize }}</span>
                         {% if entry.agent_model %}
                         <span class="text-xs text-gray-400">{{ entry.agent_model }}</span>
@@ -169,7 +169,7 @@
                     <div class="text-xs text-gray-400">
                         Started: {{ entry.started_at[:19] }}
                         {% if entry.completed_at %}
-                        | Completed: {{ entry.completed_at[:19] }}
+                        | Done: {{ entry.completed_at[:19] }}
                         {% else %}
                         | <span class="text-blue-500 font-medium">In Progress</span>
                         {% endif %}
@@ -195,9 +195,9 @@
 
 <!-- Quality Score -->
 {% if project.quality_score is not none %}
-<div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm mt-6">
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
     <h2 class="text-base font-semibold text-gray-900 mb-3">Validation Score</h2>
-    <div class="flex items-center space-x-3">
+    <div class="flex flex-wrap items-center gap-3">
         <span class="text-3xl font-bold {% if project.quality_score >= 8 %}text-green-600{% elif project.quality_score >= 5 %}text-yellow-600{% else %}text-red-600{% endif %}">
             {{ project.quality_score }}
         </span>
@@ -209,21 +209,21 @@
         {% else %}
         <span class="needs-badge bg-red-100 text-red-700">Below Threshold</span>
         {% endif %}
-        <span class="text-xs text-gray-400 ml-2">({{ project.quality_attempts }} attempt{{ 's' if project.quality_attempts != 1 else '' }})</span>
+        <span class="text-xs text-gray-400">({{ project.quality_attempts }} attempt{{ 's' if project.quality_attempts != 1 else '' }})</span>
     </div>
 </div>
 {% endif %}
 
 <!-- Logs -->
 {% if project.logs %}
-<div class="bg-white rounded-xl p-6 border border-gray-200 shadow-sm mt-6">
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
     <h2 class="text-base font-semibold text-gray-900 mb-4">Agent Logs</h2>
-    <div class="space-y-0.5 font-mono text-xs max-h-96 overflow-y-auto">
+    <div class="space-y-0.5 font-mono text-xs max-h-96 overflow-y-auto overflow-x-auto">
         {% for log in project.logs | reverse %}
-        <div class="flex space-x-2 py-0.5 {% if log.level == 'error' %}text-red-600{% elif log.level == 'warning' %}text-yellow-600{% else %}text-gray-600{% endif %}">
+        <div class="flex space-x-2 py-0.5 whitespace-nowrap {% if log.level == 'error' %}text-red-600{% elif log.level == 'warning' %}text-yellow-600{% else %}text-gray-600{% endif %}">
             <span class="text-gray-400 shrink-0">{{ log.timestamp[:19] }}</span>
             <span class="text-gray-400 shrink-0">[{{ log.phase }}]</span>
-            <span>{{ log.message }}</span>
+            <span class="whitespace-normal">{{ log.message }}</span>
         </div>
         {% endfor %}
     </div>

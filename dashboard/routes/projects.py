@@ -8,21 +8,10 @@ from fastapi.templating import Jinja2Templates
 
 from config.settings import settings
 from orchestrator.project_manager import list_projects, load_project, PHASES
+from dashboard.utils import phase_progress
 
 router = APIRouter(prefix="/projects")
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
-
-
-def _phase_progress(current_phase: str) -> int:
-    """Calculate progress percentage based on current phase."""
-    if current_phase == "completed":
-        return 100
-    total = len(PHASES) - 1  # exclude "completed"
-    try:
-        idx = PHASES.index(current_phase)
-        return int((idx / total) * 100)
-    except ValueError:
-        return 0
 
 
 @router.get("/")
@@ -34,7 +23,7 @@ async def projects_list(request: Request):
     for p in all_projects:
         project_data.append({
             "project": p,
-            "progress": _phase_progress(p.current_phase),
+            "progress": phase_progress(p.current_phase),
             "phase_index": PHASES.index(p.current_phase) if p.current_phase in PHASES else 0,
         })
 
@@ -70,7 +59,7 @@ async def project_detail(request: Request, project_id: str):
     return templates.TemplateResponse("project_detail.html", {
         "request": request,
         "project": project,
-        "progress": _phase_progress(project.current_phase),
+        "progress": phase_progress(project.current_phase),
         "one_pager": one_pager_data,
         "research": research_data,
         "phases": PHASES,
