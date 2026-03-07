@@ -1,0 +1,23 @@
+services:
+  dashboard:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./state:/app/state
+      - ./outputs:/app/outputs
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  orchestrator:
+    build: .
+    command: python -m orchestrator.main
+    volumes:
+      - ./state:/app/state
+      - ./outputs:/app/outputs
+    env_file:
+      - .env
+    restart: unless-stopped
+    depends_on:
+      - dashboard
