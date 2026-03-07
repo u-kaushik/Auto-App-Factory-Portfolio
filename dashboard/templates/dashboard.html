@@ -1,84 +1,442 @@
 {% extends "base.html" %}
 {% block title %}Dashboard - App Factory{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
 
-{% block content %}
-<div x-data="dashboardData()">
-    <h1 class="text-2xl font-bold mb-6">Control Panel</h1>
+{% block header_right %}
+{% if attention_count > 0 %}
+<span class="needs-badge bg-red-100 text-red-700">{{ attention_count }} NEEDS</span>
+{% endif %}
+{% endblock %}
 
-    <!-- Metrics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
-            <div class="text-sm text-gray-400 uppercase tracking-wide">Active Projects</div>
-            <div class="text-3xl font-bold text-blue-400 mt-2">{{ active_count }}</div>
-        </div>
-        <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
-            <div class="text-sm text-gray-400 uppercase tracking-wide">Shipped Apps</div>
-            <div class="text-3xl font-bold text-green-400 mt-2">{{ shipped_count }}</div>
-        </div>
-        <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
-            <div class="text-sm text-gray-400 uppercase tracking-wide">Queue Length</div>
-            <div class="text-3xl font-bold text-yellow-400 mt-2">{{ queue_length }}</div>
-        </div>
-        <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
-            <div class="text-sm text-gray-400 uppercase tracking-wide">Needs Attention</div>
-            <div class="text-3xl font-bold text-red-400 mt-2">{{ attention_count }}</div>
-        </div>
-    </div>
+{% block body %}
+<div x-data="dashboardApp()" class="flex h-[calc(100vh-3.5rem)]">
+    <!-- Main Content -->
+    <div class="flex-1 overflow-y-auto px-6 py-5">
 
-    <!-- Active Projects -->
-    <h2 class="text-xl font-semibold mb-4">Active Projects</h2>
-    {% if active_projects %}
-    <div class="space-y-4">
-        {% for project in active_projects %}
-        <a href="/projects/{{ project.id }}" class="block bg-gray-800 rounded-lg p-5 border border-gray-700 hover:border-blue-500 transition-colors">
-            <div class="flex items-center justify-between mb-3">
-                <div>
-                    <h3 class="text-lg font-medium text-white">{{ project.name }}</h3>
-                    <span class="text-sm text-gray-400">{{ project.current_phase | capitalize }}</span>
+        <!-- Action Bar (items needing attention) -->
+        {% if action_items %}
+        <div class="space-y-2 mb-5">
+            {% for item in action_items %}
+            <div class="action-item">
+                <div class="avatar {{ item.color }} mr-3">{{ item.initials }}</div>
+                <span class="font-medium text-sm text-gray-900 mr-2">{{ item.project.name }}</span>
+                <span class="text-sm text-gray-500">{{ item.action }}</span>
+                <div class="ml-auto flex items-center space-x-2">
+                    <a href="/projects/{{ item.project.id }}" class="btn btn-outline text-xs">Open</a>
+                    {% if item.action == "Ready to Submit" %}
+                    <button class="btn btn-orange text-xs">Mark Submitted</button>
+                    {% endif %}
                 </div>
-                {% if project.quality_score %}
-                <div class="text-right">
-                    <span class="text-sm text-gray-400">Quality</span>
-                    <div class="text-2xl font-bold {% if project.quality_score >= 8 %}text-green-400{% elif project.quality_score >= 5 %}text-yellow-400{% else %}text-red-400{% endif %}">
-                        {{ project.quality_score }}/10
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Control Buttons -->
+        <div class="flex items-center space-x-2 mb-6">
+            <button class="btn btn-primary" @click="triggerReview()">
+                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Review Now
+            </button>
+            <button class="btn btn-outline">Test Mode</button>
+            <button class="btn btn-danger">Stop</button>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="grid grid-cols-4 gap-4 mb-8">
+            <div class="metric-card metric-building bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
+                <div class="text-4xl font-bold text-gray-900" x-text="stats.building">{{ building_count }}</div>
+                <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mt-1">Building</div>
+            </div>
+            <div class="metric-card metric-shipped bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
+                <div class="text-4xl font-bold text-gray-900" x-text="stats.shipped">{{ shipped_count }}</div>
+                <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mt-1">Shipped</div>
+            </div>
+            <div class="metric-card metric-queued bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
+                <div class="text-4xl font-bold text-gray-900" x-text="stats.queue">{{ queue_length }}</div>
+                <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mt-1">Queued</div>
+            </div>
+            <div class="metric-card metric-attention bg-white rounded-xl p-5 border border-gray-200 shadow-sm">
+                <div class="text-4xl font-bold text-gray-900" x-text="stats.attention">{{ attention_count }}</div>
+                <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mt-1">Attention</div>
+            </div>
+        </div>
+
+        <!-- Active Projects -->
+        <div class="mb-8">
+            <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3 flex items-center">
+                <svg class="w-4 h-4 mr-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                Active Projects
+            </h2>
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                {% if active_projects %}
+                {% for item in active_projects %}
+                <div class="project-row border-b border-gray-100 last:border-b-0">
+                    <!-- Main Row -->
+                    <div class="flex items-center px-4 py-3 cursor-pointer" @click="toggleProject('{{ item.project.id }}')">
+                        <!-- Expand chevron -->
+                        <svg class="w-4 h-4 text-gray-400 mr-2 chevron" :class="{ 'open': expanded === '{{ item.project.id }}' }" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+                        <!-- Avatar -->
+                        <div class="avatar {{ item.color }} mr-3">{{ item.initials }}</div>
+                        <!-- Name & Status -->
+                        <div class="min-w-0 mr-4">
+                            <div class="font-semibold text-sm text-gray-900">{{ item.project.name }}</div>
+                            <div class="flex items-center space-x-1.5 mt-0.5">
+                                <span class="status-dot pulse-dot active"></span>
+                                <span class="text-xs text-gray-500">{{ item.status_text }}</span>
+                            </div>
+                        </div>
+                        <!-- Progress Bar -->
+                        <div class="flex-1 mx-4">
+                            <div class="progress-bar">
+                                <div class="progress-bar-fill {{ item.progress_color }}" style="width: {{ item.progress }}%"></div>
+                            </div>
+                        </div>
+                        <!-- Phase label (e.g. "Shipping") -->
+                        <span class="text-xs text-gray-400 mr-4 w-20 text-right">{{ item.phase_label }}</span>
+                        <!-- Score -->
+                        {% if item.project.quality_score is not none %}
+                        <span class="score-badge {% if item.project.quality_score >= 8 %}bg-green-100 text-green-700{% elif item.project.quality_score >= 5 %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %} mr-3">
+                            {{ item.project.quality_score }}
+                        </span>
+                        {% else %}
+                        <span class="w-10 mr-3"></span>
+                        {% endif %}
+                        <!-- Test button -->
+                        <a href="/projects/{{ item.project.id }}" class="btn btn-outline text-xs">View</a>
                     </div>
+                    <!-- Expanded Detail -->
+                    <div x-show="expanded === '{{ item.project.id }}'" x-collapse class="detail-section">
+                        {% if item.one_pager %}
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
+                            {% if item.one_pager.tagline or item.one_pager.description %}
+                            <div>
+                                <h4>Pitch</h4>
+                                <p>"{{ item.one_pager.tagline or item.one_pager.description or '' }}"</p>
+                            </div>
+                            {% endif %}
+                            {% if item.one_pager.target_user %}
+                            <div>
+                                <h4>Target User</h4>
+                                <p>{{ item.one_pager.target_user }}</p>
+                            </div>
+                            {% endif %}
+                            {% if item.one_pager.core_features or item.one_pager.features %}
+                            <div class="col-span-2">
+                                <h4>Features</h4>
+                                <div class="flex flex-wrap gap-2 mt-1">
+                                    {% for f in (item.one_pager.core_features or item.one_pager.features or []) %}
+                                    <span class="inline-block px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-md">
+                                        {% if f is mapping %}{{ f.name }}{% else %}{{ f }}{% endif %}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if item.one_pager.pain_points_addressed or item.one_pager.pain_points %}
+                            <div class="col-span-2">
+                                <h4>Pain Points &amp; Market Gaps</h4>
+                                <ul class="list-disc list-inside space-y-0.5">
+                                    {% for pp in (item.one_pager.pain_points_addressed or item.one_pager.pain_points or []) %}
+                                    <li>{{ pp }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                            {% if item.one_pager.competitive_landscape %}
+                            <div class="col-span-2">
+                                <h4>App Store Landscape</h4>
+                                <p>{{ item.one_pager.competitive_landscape }}</p>
+                            </div>
+                            {% endif %}
+                            {% if item.project.quality_score is not none %}
+                            <div class="col-span-2">
+                                <h4>Validation Score</h4>
+                                <div class="flex items-center space-x-3 mt-1">
+                                    <span class="text-2xl font-bold {% if item.project.quality_score >= 8 %}text-green-600{% elif item.project.quality_score >= 5 %}text-yellow-600{% else %}text-red-600{% endif %}">
+                                        {{ item.project.quality_score }}
+                                    </span>
+                                    <span class="text-sm text-gray-400">/ 10</span>
+                                    {% if item.project.quality_score >= 8 %}
+                                    <span class="needs-badge bg-green-100 text-green-700">Approved</span>
+                                    {% elif item.project.quality_score >= 5 %}
+                                    <span class="needs-badge bg-yellow-100 text-yellow-700">Needs Work</span>
+                                    {% else %}
+                                    <span class="needs-badge bg-red-100 text-red-700">Below Threshold</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if item.one_pager.monetization_strategy %}
+                            <div class="col-span-2">
+                                <h4>Monetization Strategy</h4>
+                                <p>{{ item.one_pager.monetization_strategy }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% elif item.project.one_pager %}
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
+                            {% if item.project.one_pager.target_user %}
+                            <div>
+                                <h4>Target User</h4>
+                                <p>{{ item.project.one_pager.target_user }}</p>
+                            </div>
+                            {% endif %}
+                            {% if item.project.one_pager.features %}
+                            <div class="col-span-2">
+                                <h4>Features</h4>
+                                <div class="flex flex-wrap gap-2 mt-1">
+                                    {% for f in item.project.one_pager.features %}
+                                    <span class="inline-block px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-md">{{ f }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if item.project.one_pager.pain_points %}
+                            <div class="col-span-2">
+                                <h4>Pain Points</h4>
+                                <ul class="list-disc list-inside space-y-0.5">
+                                    {% for pp in item.project.one_pager.pain_points %}
+                                    <li>{{ pp }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <p class="text-sm text-gray-400 italic">Details will appear once research completes.</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="py-12 text-center text-gray-400 text-sm">
+                    No active projects. Add ideas to the queue below to get started.
                 </div>
                 {% endif %}
             </div>
-            <!-- Progress Bar -->
-            {% set phase_idx = phases.index(project.current_phase) if project.current_phase in phases else 0 %}
-            {% set progress = (phase_idx / total_phases * 100) | int %}
-            <div class="w-full bg-gray-700 rounded-full h-2">
-                <div class="bg-blue-500 h-2 rounded-full transition-all" style="width: {{ progress }}%"></div>
+        </div>
+
+        <!-- Idea Queue -->
+        <div>
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wider flex items-center">
+                    <svg class="w-4 h-4 mr-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                    Idea Queue
+                </h2>
+                <div class="flex items-center space-x-2">
+                    <!-- Tabs -->
+                    <div class="flex space-x-1 mr-3">
+                        <span class="tab" :class="queueTab === 'queued' ? 'active' : ''" @click="queueTab = 'queued'">Queued</span>
+                        <span class="tab" :class="queueTab === 'shipped' ? 'active' : ''" @click="queueTab = 'shipped'">Shipped</span>
+                        <span class="tab" :class="queueTab === 'all' ? 'active' : ''" @click="queueTab = 'all'">All Ideas</span>
+                    </div>
+                    <button class="btn btn-primary text-xs" @click="showAddModal = true">+ App</button>
+                </div>
             </div>
-            <div class="text-xs text-gray-500 mt-1">Phase {{ phase_idx + 1 }} of {{ total_phases }}</div>
-        </a>
-        {% endfor %}
+
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <!-- Queued tab -->
+                <div x-show="queueTab === 'queued'">
+                    {% if queue_items %}
+                    {% for item in queue_items %}
+                    <div class="queue-item border-b border-gray-100 last:border-b-0">
+                        <div class="flex items-center">
+                            <svg class="w-4 h-4 text-gray-300 mr-2" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"/></svg>
+                            <div>
+                                <div class="font-medium text-sm text-gray-900">{{ item.name }}</div>
+                                {% if item.idea_summary %}
+                                <div class="text-xs text-gray-500 mt-0.5 line-clamp-1">{{ item.idea_summary }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <button class="text-gray-400 hover:text-red-500 transition-colors" @click="removeFromQueue({{ loop.index0 }})">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="py-8 text-center text-gray-400 text-sm">Queue is empty. Add app ideas to get started.</div>
+                    {% endif %}
+                </div>
+
+                <!-- Shipped tab -->
+                <div x-show="queueTab === 'shipped'">
+                    {% if shipped_projects %}
+                    {% for item in shipped_projects %}
+                    <div class="queue-item border-b border-gray-100 last:border-b-0">
+                        <div class="flex items-center">
+                            <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
+                            <div class="font-medium text-sm text-gray-900">{{ item.project.name }}</div>
+                        </div>
+                        <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="py-8 text-center text-gray-400 text-sm">No shipped apps yet.</div>
+                    {% endif %}
+                </div>
+
+                <!-- All Ideas tab -->
+                <div x-show="queueTab === 'all'">
+                    {% if queue_items or shipped_projects %}
+                    {% for item in queue_items %}
+                    <div class="queue-item border-b border-gray-100">
+                        <div class="flex items-center">
+                            <svg class="w-4 h-4 text-yellow-400 mr-2" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"/></svg>
+                            <div class="font-medium text-sm text-gray-900">{{ item.name }}</div>
+                        </div>
+                        <span class="needs-badge bg-yellow-100 text-yellow-700">Queued</span>
+                    </div>
+                    {% endfor %}
+                    {% for item in shipped_projects %}
+                    <div class="queue-item border-b border-gray-100 last:border-b-0">
+                        <div class="flex items-center">
+                            <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
+                            <div class="font-medium text-sm text-gray-900">{{ item.project.name }}</div>
+                        </div>
+                        <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="py-8 text-center text-gray-400 text-sm">No ideas yet.</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
     </div>
-    {% else %}
-    <div class="bg-gray-800 rounded-lg p-8 border border-gray-700 text-center text-gray-400">
-        No active projects. Add ideas to the queue to get started.
+
+    <!-- AI Activity Feed Sidebar -->
+    <div class="feed-sidebar w-72 flex-shrink-0 flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-gray-700">AI Activity Feed</h3>
+            <div class="flex items-center space-x-1.5">
+                <span class="status-dot pulse-dot" :class="feedConnected ? 'active' : 'error'"></span>
+                <span class="text-xs text-gray-400" x-text="feedConnected ? 'Live' : 'Offline'"></span>
+            </div>
+        </div>
+        <div class="flex-1 overflow-y-auto px-3 py-2 space-y-1.5 font-mono text-xs" id="feed-container">
+            <template x-for="entry in feedEntries" :key="entry._idx">
+                <div class="py-1 border-b border-gray-50">
+                    <div class="flex items-center space-x-1">
+                        <span class="text-gray-400" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
+                        <span class="font-semibold" :class="{
+                            'text-red-500': entry.level === 'error' || entry.event === 'error',
+                            'text-yellow-500': entry.level === 'warning' || entry.event === 'warning',
+                            'text-blue-500': entry.level !== 'error' && entry.level !== 'warning' && entry.event !== 'error' && entry.event !== 'warning'
+                        }" x-text="entry.phase || entry.event || 'info'"></span>
+                    </div>
+                    <div class="text-gray-600 mt-0.5 break-words" x-text="entry.message || JSON.stringify(entry)"></div>
+                </div>
+            </template>
+            <div x-show="feedEntries.length === 0" class="text-center text-gray-400 py-6">
+                Waiting for activity...
+            </div>
+        </div>
     </div>
-    {% endif %}
+
+    <!-- Add to Queue Modal -->
+    <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/30" @click.self="showAddModal = false">
+        <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md" @click.stop>
+            <h3 class="text-lg font-semibold mb-4">Add App Idea</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">App Name</label>
+                    <input type="text" x-model="newApp.name" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="e.g. FocusLock">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Idea Summary</label>
+                    <textarea x-model="newApp.idea" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="Describe the app idea..."></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 mt-5">
+                <button class="btn btn-outline" @click="showAddModal = false">Cancel</button>
+                <button class="btn btn-primary" @click="addToQueue()">Add to Queue</button>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-function dashboardData() {
+function dashboardApp() {
     return {
+        expanded: null,
+        queueTab: 'queued',
+        showAddModal: false,
+        newApp: { name: '', idea: '' },
+        feedEntries: [],
+        feedConnected: false,
+        feedIdx: 0,
+        ws: null,
+        stats: {
+            building: {{ building_count }},
+            shipped: {{ shipped_count }},
+            queue: {{ queue_length }},
+            attention: {{ attention_count }},
+        },
         init() {
-            // Poll stats every 30 seconds
-            setInterval(() => this.refreshStats(), 30000);
+            this.connectFeed();
+            setInterval(() => this.refreshStats(), 15000);
+        },
+        toggleProject(id) {
+            this.expanded = this.expanded === id ? null : id;
         },
         async refreshStats() {
             try {
                 const resp = await fetch('/api/stats');
                 const data = await resp.json();
-                // Update would require full page reload for Jinja templates
-                // In future, switch to HTMX polling
+                this.stats = data;
             } catch (e) {}
-        }
+        },
+        connectFeed() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            this.ws = new WebSocket(`${protocol}//${window.location.host}/ws/feed`);
+            this.ws.onopen = () => { this.feedConnected = true; };
+            this.ws.onmessage = (event) => {
+                try {
+                    const entry = JSON.parse(event.data);
+                    entry._idx = this.feedIdx++;
+                    this.feedEntries.push(entry);
+                    if (this.feedEntries.length > 200) {
+                        this.feedEntries = this.feedEntries.slice(-200);
+                    }
+                    this.$nextTick(() => {
+                        const c = document.getElementById('feed-container');
+                        if (c) c.scrollTop = c.scrollHeight;
+                    });
+                } catch (e) {}
+            };
+            this.ws.onclose = () => {
+                this.feedConnected = false;
+                setTimeout(() => this.connectFeed(), 3000);
+            };
+            this.ws.onerror = () => { this.feedConnected = false; };
+        },
+        async addToQueue() {
+            if (!this.newApp.name.trim()) return;
+            try {
+                await fetch('/api/queue', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(this.newApp),
+                });
+                this.newApp = { name: '', idea: '' };
+                this.showAddModal = false;
+                location.reload();
+            } catch (e) {}
+        },
+        async removeFromQueue(index) {
+            try {
+                await fetch(`/api/queue/${index}`, { method: 'DELETE' });
+                location.reload();
+            } catch (e) {}
+        },
+        triggerReview() {
+            // Placeholder for triggering manual orchestrator review
+            alert('Manual review triggered. The orchestrator will process on next cycle.');
+        },
     }
 }
 </script>

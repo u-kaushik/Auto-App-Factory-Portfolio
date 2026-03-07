@@ -1,31 +1,31 @@
 {% extends "base.html" %}
 {% block title %}Live Feed - App Factory{% endblock %}
+{% block nav_feed %}active{% endblock %}
 
 {% block content %}
 <div x-data="feedData()">
-    <div class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl font-bold">Live Agent Feed</h1>
+    <div class="flex items-center justify-between mb-5">
+        <h1 class="text-xl font-bold text-gray-900">Live Agent Feed</h1>
         <div class="flex items-center space-x-2">
-            <div x-show="connected" class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
-            <div x-show="!connected" class="w-2 h-2 rounded-full bg-red-400"></div>
-            <span class="text-sm text-gray-400" x-text="connected ? 'Connected' : 'Disconnected'"></span>
+            <span class="status-dot pulse-dot" :class="connected ? 'active' : 'error'"></span>
+            <span class="text-sm text-gray-500" x-text="connected ? 'Connected' : 'Disconnected'"></span>
         </div>
     </div>
 
-    <div class="bg-gray-800 rounded-lg border border-gray-700 p-4 font-mono text-sm max-h-[70vh] overflow-y-auto" id="feed-container">
-        <template x-for="entry in entries" :key="entry.ts + entry.message">
-            <div class="flex space-x-2 py-1" :class="{
-                'text-red-400': entry.event === 'error',
-                'text-yellow-400': entry.event === 'warning',
-                'text-blue-300': entry.event !== 'error' && entry.event !== 'warning'
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 font-mono text-xs max-h-[75vh] overflow-y-auto" id="feed-container">
+        <template x-for="entry in entries" :key="entry._idx">
+            <div class="flex space-x-2 py-1 border-b border-gray-50" :class="{
+                'text-red-600': entry.event === 'error' || entry.level === 'error',
+                'text-yellow-600': entry.event === 'warning' || entry.level === 'warning',
+                'text-gray-700': entry.event !== 'error' && entry.event !== 'warning' && entry.level !== 'error' && entry.level !== 'warning'
             }">
-                <span class="text-gray-500 shrink-0" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
-                <span class="text-purple-400 shrink-0" x-text="'[' + (entry.project_id || '').substring(0, 12) + ']'"></span>
-                <span class="text-gray-400 shrink-0" x-text="entry.phase || ''"></span>
+                <span class="text-gray-400 shrink-0" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
+                <span class="text-blue-500 shrink-0 font-semibold" x-text="'[' + (entry.project_id || '').substring(0, 12) + ']'"></span>
+                <span class="text-gray-500 shrink-0" x-text="entry.phase || ''"></span>
                 <span x-text="entry.message || JSON.stringify(entry)"></span>
             </div>
         </template>
-        <div x-show="entries.length === 0" class="text-gray-500 text-center py-8">
+        <div x-show="entries.length === 0" class="text-gray-400 text-center py-12 text-sm">
             Waiting for agent activity...
         </div>
     </div>
@@ -39,6 +39,7 @@ function feedData() {
         entries: [],
         connected: false,
         ws: null,
+        idx: 0,
         init() {
             this.connect();
         },
@@ -46,19 +47,16 @@ function feedData() {
             const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
             this.ws = new WebSocket(`${protocol}//${window.location.host}/ws/feed`);
 
-            this.ws.onopen = () => {
-                this.connected = true;
-            };
+            this.ws.onopen = () => { this.connected = true; };
 
             this.ws.onmessage = (event) => {
                 try {
                     const entry = JSON.parse(event.data);
+                    entry._idx = this.idx++;
                     this.entries.push(entry);
-                    // Keep last 500 entries
                     if (this.entries.length > 500) {
                         this.entries = this.entries.slice(-500);
                     }
-                    // Auto-scroll
                     this.$nextTick(() => {
                         const container = document.getElementById('feed-container');
                         container.scrollTop = container.scrollHeight;
@@ -68,13 +66,10 @@ function feedData() {
 
             this.ws.onclose = () => {
                 this.connected = false;
-                // Reconnect after 3 seconds
                 setTimeout(() => this.connect(), 3000);
             };
 
-            this.ws.onerror = () => {
-                this.connected = false;
-            };
+            this.ws.onerror = () => { this.connected = false; };
         }
     }
 }

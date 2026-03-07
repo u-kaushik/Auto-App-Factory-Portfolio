@@ -1,63 +1,64 @@
 {% extends "base.html" %}
 {% block title %}Projects - App Factory{% endblock %}
+{% block nav_projects %}active{% endblock %}
 
 {% block content %}
-<h1 class="text-2xl font-bold mb-6">All Projects</h1>
+<h1 class="text-xl font-bold text-gray-900 mb-5">All Projects</h1>
 
 {% if projects %}
-<div class="overflow-x-auto">
-    <table class="w-full bg-gray-800 rounded-lg border border-gray-700">
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <table class="w-full">
         <thead>
-            <tr class="border-b border-gray-700 text-left text-sm text-gray-400 uppercase tracking-wide">
-                <th class="px-6 py-3">Name</th>
-                <th class="px-6 py-3">Status</th>
-                <th class="px-6 py-3">Phase</th>
-                <th class="px-6 py-3">Progress</th>
-                <th class="px-6 py-3">Quality</th>
-                <th class="px-6 py-3">Created</th>
+            <tr class="border-b border-gray-200 text-left text-xs text-gray-500 uppercase tracking-wider">
+                <th class="px-5 py-3 font-semibold">Name</th>
+                <th class="px-5 py-3 font-semibold">Status</th>
+                <th class="px-5 py-3 font-semibold">Phase</th>
+                <th class="px-5 py-3 font-semibold">Progress</th>
+                <th class="px-5 py-3 font-semibold">Quality</th>
+                <th class="px-5 py-3 font-semibold">Created</th>
             </tr>
         </thead>
-        <tbody class="divide-y divide-gray-700">
+        <tbody class="divide-y divide-gray-100">
             {% for item in projects %}
-            <tr class="hover:bg-gray-750 cursor-pointer" onclick="window.location='/projects/{{ item.project.id }}'">
-                <td class="px-6 py-4 font-medium text-white">{{ item.project.name }}</td>
-                <td class="px-6 py-4">
+            <tr class="hover:bg-gray-50 cursor-pointer transition-colors" onclick="window.location='/projects/{{ item.project.id }}'">
+                <td class="px-5 py-3.5 font-medium text-gray-900 text-sm">{{ item.project.name }}</td>
+                <td class="px-5 py-3.5">
                     {% if item.project.status == "active" %}
-                    <span class="px-2 py-1 rounded-full text-xs bg-blue-500/20 text-blue-400">Active</span>
+                    <span class="needs-badge bg-blue-100 text-blue-700">Active</span>
                     {% elif item.project.status == "completed" %}
-                    <span class="px-2 py-1 rounded-full text-xs bg-green-500/20 text-green-400">Shipped</span>
+                    <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
                     {% elif item.project.status == "needs_human_review" %}
-                    <span class="px-2 py-1 rounded-full text-xs bg-red-500/20 text-red-400">Needs Review</span>
+                    <span class="needs-badge bg-red-100 text-red-700">Needs Review</span>
                     {% elif item.project.status == "failed" %}
-                    <span class="px-2 py-1 rounded-full text-xs bg-gray-500/20 text-gray-400">Failed</span>
+                    <span class="needs-badge bg-gray-100 text-gray-600">Failed</span>
                     {% endif %}
                 </td>
-                <td class="px-6 py-4 text-gray-300">{{ item.project.current_phase | capitalize }}</td>
-                <td class="px-6 py-4">
+                <td class="px-5 py-3.5 text-gray-600 text-sm">{{ item.project.current_phase | replace("_", " ") | capitalize }}</td>
+                <td class="px-5 py-3.5">
                     <div class="flex items-center space-x-2">
-                        <div class="w-24 bg-gray-700 rounded-full h-2">
-                            <div class="bg-blue-500 h-2 rounded-full" style="width: {{ item.progress }}%"></div>
+                        <div class="w-24 progress-bar">
+                            <div class="progress-bar-fill bg-blue-500" style="width: {{ item.progress }}%"></div>
                         </div>
-                        <span class="text-xs text-gray-500">{{ item.progress }}%</span>
+                        <span class="text-xs text-gray-400">{{ item.progress }}%</span>
                     </div>
                 </td>
-                <td class="px-6 py-4">
+                <td class="px-5 py-3.5">
                     {% if item.project.quality_score is not none %}
-                    <span class="{% if item.project.quality_score >= 8 %}text-green-400{% elif item.project.quality_score >= 5 %}text-yellow-400{% else %}text-red-400{% endif %}">
-                        {{ item.project.quality_score }}/10
+                    <span class="score-badge {% if item.project.quality_score >= 8 %}bg-green-100 text-green-700{% elif item.project.quality_score >= 5 %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %}">
+                        {{ item.project.quality_score }}
                     </span>
                     {% else %}
-                    <span class="text-gray-500">--</span>
+                    <span class="text-gray-300">--</span>
                     {% endif %}
                 </td>
-                <td class="px-6 py-4 text-gray-400 text-sm">{{ item.project.created_at[:10] }}</td>
+                <td class="px-5 py-3.5 text-gray-400 text-sm">{{ item.project.created_at[:10] }}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
 {% else %}
-<div class="bg-gray-800 rounded-lg p-8 border border-gray-700 text-center text-gray-400">
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center text-gray-400 text-sm">
     No projects yet.
 </div>
 {% endif %}
