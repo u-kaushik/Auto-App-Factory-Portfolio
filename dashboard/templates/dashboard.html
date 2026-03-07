@@ -84,7 +84,7 @@
                                 <div class="flex items-center space-x-1.5 mt-0.5">
                                     <span class="status-dot pulse-dot active"></span>
                                     {% if item.agent %}
-                                    <span class="inline-flex items-center justify-center w-4 h-4 rounded-full {{ item.agent.color }} text-white text-[0.45rem] font-bold mr-0.5">{{ item.agent.avatar }}</span>
+                                    <img src="{{ item.agent.image }}" alt="{{ item.agent.name }}" class="w-4 h-4 rounded-full object-cover mr-0.5">
                                     {% endif %}
                                     <span class="text-xs text-gray-500 truncate">{{ item.status_text }}</span>
                                 </div>
@@ -348,7 +348,7 @@
                         <div class="py-1 border-b border-gray-50">
                             <div class="flex items-center space-x-1">
                                 <span class="text-gray-400" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
-                                <span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-white text-[0.4rem] font-bold" :class="agentColor(entry.phase)" x-text="agentAvatar(entry.phase)"></span>
+                                <img :src="agentImage(entry.phase)" :alt="agentName(entry.phase)" class="w-4 h-4 rounded-full object-cover">
                                 <span class="font-semibold" :class="{
                                     'text-red-500': entry.level === 'error' || entry.event === 'error',
                                     'text-yellow-500': entry.level === 'warning' || entry.event === 'warning',
@@ -393,17 +393,17 @@
 <script>
 function dashboardApp() {
     const agents = {
-        research: { name: 'Sola', avatar: 'SO', color: 'bg-amber-500' },
-        ideation: { name: 'Archie', avatar: 'AR', color: 'bg-purple-500' },
-        build: { name: 'Kai', avatar: 'KA', color: 'bg-blue-500' },
-        review: { name: 'Iris', avatar: 'IR', color: 'bg-emerald-500' },
-        quality_gates: { name: 'Iris', avatar: 'IR', color: 'bg-emerald-500' },
-        monetization: { name: 'Archie', avatar: 'AR', color: 'bg-purple-500' },
-        app_store_prep: { name: 'Echo', avatar: 'EC', color: 'bg-pink-500' },
-        promo_video: { name: 'Luna', avatar: 'LU', color: 'bg-cyan-500' },
-        marketing: { name: 'Echo', avatar: 'EC', color: 'bg-pink-500' },
+        research: { name: 'Sola', avatar: 'SO', image: '/static/img/avatars/Sola.png', color: 'bg-amber-500' },
+        ideation: { name: 'Archie', avatar: 'AR', image: '/static/img/avatars/Archie.png', color: 'bg-purple-500' },
+        build: { name: 'Kai', avatar: 'KA', image: '/static/img/avatars/Kai.png', color: 'bg-blue-500' },
+        review: { name: 'Iris', avatar: 'IR', image: '/static/img/avatars/Iris.png', color: 'bg-emerald-500' },
+        quality_gates: { name: 'Iris', avatar: 'IR', image: '/static/img/avatars/Iris.png', color: 'bg-emerald-500' },
+        monetization: { name: 'Archie', avatar: 'AR', image: '/static/img/avatars/Archie.png', color: 'bg-purple-500' },
+        app_store_prep: { name: 'Echo', avatar: 'EC', image: '/static/img/avatars/Echo.png', color: 'bg-pink-500' },
+        promo_video: { name: 'Luna', avatar: 'LU', image: '/static/img/avatars/Luna.png', color: 'bg-cyan-500' },
+        marketing: { name: 'Echo', avatar: 'EC', image: '/static/img/avatars/Echo.png', color: 'bg-pink-500' },
     };
-    const defaultAgent = { name: 'Jarvis', avatar: 'JV', color: 'bg-indigo-500' };
+    const defaultAgent = { name: 'Jarvis', avatar: 'JV', image: '/static/img/avatars/Jarvis.png', color: 'bg-indigo-500' };
 
     return {
         expanded: null,
@@ -416,6 +416,7 @@ function dashboardApp() {
         ws: null,
         agentName(phase) { return (agents[phase] || defaultAgent).name; },
         agentAvatar(phase) { return (agents[phase] || defaultAgent).avatar; },
+        agentImage(phase) { return (agents[phase] || defaultAgent).image; },
         agentColor(phase) { return (agents[phase] || defaultAgent).color; },
         stats: {
             building: {{ building_count }},
