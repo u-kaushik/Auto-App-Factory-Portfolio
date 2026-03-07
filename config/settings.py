@@ -47,11 +47,11 @@ AGENT_PERSONAS = {
         "color": "bg-emerald-500",
     },
     "monetization": {
-        "name": "Archie",
+        "name": "Penny",
         "role": "Monetization",
-        "avatar": "AR",
-        "image": "/static/img/avatars/Archie.png",
-        "color": "bg-purple-500",
+        "avatar": "PE",
+        "image": "/static/img/avatars/Penny.png",
+        "color": "bg-lime-500",
     },
     "app_store_prep": {
         "name": "Echo",
