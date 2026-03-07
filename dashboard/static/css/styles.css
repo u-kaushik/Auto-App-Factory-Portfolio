@@ -112,6 +112,10 @@
     font-weight: 700;
     color: white;
     flex-shrink: 0;
+    object-fit: cover;
+}
+img.avatar {
+    border-radius: 50%;
 }
 
 /* Expand chevron */
