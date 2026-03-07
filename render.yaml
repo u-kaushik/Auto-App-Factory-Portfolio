@@ -3,6 +3,3 @@ services:
     name: autonomous-app-factory
     runtime: docker
     plan: free
-    envVars:
-      - key: ANTHROPIC_API_KEY
-        sync: false
