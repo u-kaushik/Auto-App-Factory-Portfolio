@@ -3,7 +3,6 @@
 import asyncio
 import logging
 import signal
-import sys
 
 from config.settings import settings
 from orchestrator.scheduler import start_scheduler, stop_scheduler, tick
@@ -39,18 +38,24 @@ async def run() -> None:
     logger.info("Running initial tick...")
     await tick()
 
-    scheduler = start_scheduler()
+    start_scheduler()
 
     # Wait for shutdown signal
     stop_event = asyncio.Event()
 
-    def _signal_handler():
+    def _signal_handler(*_):
         logger.info("Shutdown signal received")
         stop_event.set()
 
-    loop = asyncio.get_event_loop()
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, _signal_handler)
+    try:
+        # Unix: use asyncio signal handlers (non-blocking)
+        loop = asyncio.get_event_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            loop.add_signal_handler(sig, _signal_handler)
+    except NotImplementedError:
+        # Windows: asyncio signal handlers not supported, use signal.signal()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(sig, _signal_handler)
 
     await stop_event.wait()
 

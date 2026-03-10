@@ -24,9 +24,25 @@ async def run_api_session(
     """Send a prompt to Claude API and return the response text.
 
     Used for reasoning tasks: research, ideation, quality gates, monetization.
+    Falls back to Claude Code CLI (OAuth) if no API key is configured.
     """
     model = model or settings.routing_model
     timeout = timeout or settings.agent_routing_timeout_seconds
+
+    # Fall back to CLI when no API key — uses Claude Code OAuth subscription
+    if not settings.anthropic_api_key:
+        full_prompt = f"{system_prompt}\n\n{prompt}".strip() if system_prompt else prompt
+        # Only Claude models work with the CLI — remap foreign models (e.g. codex-5.3) to routing model
+        cli_model = model if model.startswith("claude-") else settings.routing_model
+        result = await run_cli_session(
+            prompt=full_prompt,
+            working_dir=Path("."),
+            timeout=timeout,
+            model=cli_model,
+        )
+        if not result["success"]:
+            raise RuntimeError(result["error"])
+        return result["output"]
 
     client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
 
@@ -76,6 +92,7 @@ async def run_cli_session(
     cmd = [
         "claude",
         "--print",
+        "--dangerously-skip-permissions",
         "--model", model,
         "--max-turns", str(settings.agent_max_turns),
         prompt,

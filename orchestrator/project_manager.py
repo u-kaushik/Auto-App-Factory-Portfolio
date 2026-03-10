@@ -246,7 +246,7 @@ def fail_quality_gate(
 def append_log(
     project_id: str, phase: str, message: str, level: str = "info"
 ) -> None:
-    """Add a log entry to the project state."""
+    """Add a log entry to the project state and the global activity feed."""
     with FileLock(_lock_path(project_id)):
         project = load_project(project_id)
         if project is None:
@@ -264,6 +264,18 @@ def append_log(
             project.logs = project.logs[-100:]
 
         save_project(project)
+
+    # Also write to global activity.jsonl so the WebSocket feed picks it up
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    activity_entry = {
+        "ts": _now_iso(),
+        "project_id": project_id,
+        "phase": phase,
+        "event": level,
+        "message": message,
+    }
+    with open(settings.activity_log, "a") as f:
+        f.write(json.dumps(activity_entry) + "\n")
 
 
 def active_count() -> int:
