@@ -1,9 +1,12 @@
 """Abstract base class for all sub-agents and the AgentResult dataclass."""
 
+import asyncio
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Awaitable, Optional, TypeVar
+
+T = TypeVar("T")
 
 from orchestrator.project_manager import ProjectState, append_log, load_project, save_project
 
@@ -49,6 +52,30 @@ class BaseAgent(ABC):
         getattr(logger, level, logger.info)(
             f"[{self.project_id}] [{self.phase_name}] {message}"
         )
+
+    async def run_with_heartbeat(
+        self,
+        coro: Awaitable[T],
+        message: str = "Still working...",
+        interval: int = 10,
+    ) -> T:
+        """Run a coroutine while logging a heartbeat every `interval` seconds."""
+        async def _heartbeat():
+            elapsed = 0
+            while True:
+                await asyncio.sleep(interval)
+                elapsed += interval
+                self.log(f"{message} ({elapsed}s elapsed...)")
+
+        heartbeat = asyncio.create_task(_heartbeat())
+        try:
+            return await coro
+        finally:
+            heartbeat.cancel()
+            try:
+                await heartbeat
+            except asyncio.CancelledError:
+                pass
 
     @abstractmethod
     async def execute(self) -> AgentResult:

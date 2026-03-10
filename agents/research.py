@@ -35,14 +35,17 @@ class ResearchAgent(BaseAgent):
 
         self.log(f"Topic: {topic}")
         self.log("Scanning pain points, App Store gaps, competitor weaknesses...")
-        self.log("Calling Claude — this takes ~30-60s, hang tight...")
+        self.log("Calling Claude — deep research in progress, updates every 10s...")
 
         try:
-            response = await run_api_session(
-                prompt=prompt,
-                model=self.model,
-                max_tokens=4096,
-                timeout=settings.agent_routing_timeout_seconds,
+            response = await self.run_with_heartbeat(
+                run_api_session(
+                    prompt=prompt,
+                    model=self.model,
+                    max_tokens=4096,
+                    timeout=settings.agent_routing_timeout_seconds,
+                ),
+                message="Sola deep-diving market data",
             )
         except Exception as e:
             return AgentResult(success=False, error=f"API call failed: {e}")
