@@ -13,8 +13,10 @@ from config.settings import settings
 from orchestrator.project_manager import (
     ProjectState,
     active_count,
+    add_to_queue,
     list_active_projects,
     load_project,
+    load_queue,
     promote_from_queue,
     save_project,
     transition_phase,
@@ -70,12 +72,65 @@ async def dispatch_project(project: ProjectState) -> Optional[AgentResult]:
         return AgentResult(success=False, error=str(e))
 
 
+async def auto_discover_ideas() -> None:
+    """Sola autonomously scans the market and fills the queue with app opportunities."""
+    from orchestrator.session import load_prompt_template, run_api_session
+
+    logger.info("Queue empty — Sola scanning for app opportunities...")
+    log_activity("system", "discovery", "info", "Sola scanning market for app opportunities")
+
+    template = load_prompt_template("discovery")
+    if not template:
+        logger.warning("Discovery prompt not found — skipping auto-discovery")
+        return
+
+    try:
+        response = await run_api_session(
+            prompt=template,
+            model=settings.routing_model,
+            max_tokens=2048,
+            timeout=settings.agent_routing_timeout_seconds,
+        )
+    except Exception as e:
+        logger.error(f"Discovery failed: {e}")
+        return
+
+    # Parse opportunities from response
+    try:
+        json_str = response
+        if "```json" in response:
+            json_str = response.split("```json")[1].split("```")[0].strip()
+        elif "```" in response:
+            json_str = response.split("```")[1].split("```")[0].strip()
+
+        data = json.loads(json_str)
+        opportunities = data.get("opportunities", [])
+    except (json.JSONDecodeError, IndexError, KeyError):
+        logger.error("Failed to parse discovery response as JSON")
+        return
+
+    added = 0
+    for opp in opportunities:
+        topic = opp.get("topic", "").strip()
+        rationale = opp.get("rationale", "")
+        if topic:
+            add_to_queue(name=topic, idea_summary=rationale)
+            log_activity("system", "discovery", "info", f"Queued opportunity: {topic}")
+            added += 1
+
+    logger.info(f"Sola discovered {added} opportunities and added them to the queue")
+
+
 async def dispatch_all() -> list[tuple[str, Optional[AgentResult]]]:
     """Main dispatch loop: process all active projects and promote from queue.
 
     Returns list of (project_id, result) tuples.
     """
     _load_all_agents()
+
+    # Auto-discover ideas if queue is empty and we have capacity
+    if active_count() < settings.max_active_projects and not load_queue():
+        await auto_discover_ideas()
 
     # Promote ideas from queue if there's capacity
     while active_count() < settings.max_active_projects:
