@@ -108,12 +108,19 @@ async def auto_discover_ideas() -> None:
             json_str = response.split("```json")[1].split("```")[0].strip()
         elif "```" in response:
             json_str = response.split("```")[1].split("```")[0].strip()
+        else:
+            # Fallback: find the outermost { ... } block
+            start = response.find("{")
+            end = response.rfind("}")
+            if start != -1 and end != -1 and end > start:
+                json_str = response[start:end + 1]
 
         data = json.loads(json_str)
         opportunities = data.get("opportunities", [])
-    except (json.JSONDecodeError, IndexError, KeyError):
-        logger.error("Failed to parse discovery response as JSON")
-        log_activity("system", "research", "error", "Failed to parse Sola's discovery response — will retry next tick")
+    except (json.JSONDecodeError, IndexError, KeyError) as e:
+        preview = response[:300].replace("\n", " ") if response else "(empty)"
+        logger.error(f"Failed to parse discovery response: {e} | Response preview: {preview}")
+        log_activity("system", "research", "error", f"Parse failed ({e}) — response preview: {preview[:150]}")
         return
 
     added = 0
