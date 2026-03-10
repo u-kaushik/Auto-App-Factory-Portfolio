@@ -118,25 +118,26 @@ async def run_cli_session(
     working_dir.mkdir(parents=True, exist_ok=True)
 
     claude_exe = _find_claude_exe()
+    # Pass prompt via stdin to avoid Windows arg truncation on multi-line prompts
     cmd = [
         claude_exe,
         "--print",
         "--dangerously-skip-permissions",
         "--model", model,
         "--max-turns", str(settings.agent_max_turns),
-        prompt,
     ]
 
     try:
         process = await asyncio.create_subprocess_exec(
             *cmd,
             cwd=str(working_dir),
+            stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
 
         stdout, stderr = await asyncio.wait_for(
-            process.communicate(),
+            process.communicate(input=prompt.encode("utf-8")),
             timeout=timeout,
         )
 
