@@ -3,6 +3,8 @@
 import asyncio
 import json
 import logging
+import os
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Optional
@@ -12,6 +14,32 @@ import anthropic
 from config.settings import settings
 
 logger = logging.getLogger(__name__)
+
+# Common locations where Claude Code CLI is installed
+_CLAUDE_SEARCH_PATHS = [
+    os.path.expandvars(r"%APPDATA%\npm"),           # Windows npm global
+    os.path.expanduser("~/.local/bin"),              # Linux/macOS npm/brew
+    "/usr/local/bin",
+    "/opt/homebrew/bin",
+]
+
+
+def _find_claude_exe() -> str:
+    """Locate the claude CLI executable, checking common install paths."""
+    # Try PATH first
+    found = shutil.which("claude")
+    if found:
+        return found
+
+    # Try well-known directories
+    for directory in _CLAUDE_SEARCH_PATHS:
+        for name in ("claude.cmd", "claude"):
+            candidate = os.path.join(directory, name)
+            if os.path.isfile(candidate):
+                logger.info(f"Found claude CLI at: {candidate}")
+                return candidate
+
+    return "claude"  # let subprocess raise FileNotFoundError with clear message
 
 
 async def run_api_session(
@@ -89,8 +117,9 @@ async def run_cli_session(
     model = model or settings.build_model
     working_dir.mkdir(parents=True, exist_ok=True)
 
+    claude_exe = _find_claude_exe()
     cmd = [
-        "claude",
+        claude_exe,
         "--print",
         "--dangerously-skip-permissions",
         "--model", model,
