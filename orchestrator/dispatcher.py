@@ -76,13 +76,16 @@ async def auto_discover_ideas() -> None:
     """Sola autonomously scans the market and fills the queue with app opportunities."""
     from orchestrator.session import load_prompt_template, run_api_session
 
-    logger.info("Queue empty — Sola scanning for app opportunities...")
-    log_activity("system", "discovery", "info", "Sola scanning market for app opportunities")
+    log_activity("system", "discovery", "info", "Sola scanning market for app opportunities...")
+    log_activity("system", "discovery", "info", "Reading Reddit pain points, App Store reviews, trending niches...")
 
     template = load_prompt_template("discovery")
     if not template:
         logger.warning("Discovery prompt not found — skipping auto-discovery")
+        log_activity("system", "discovery", "error", "Discovery prompt not found — skipping")
         return
+
+    log_activity("system", "discovery", "info", "Sola thinking... analysing market gaps and AI opportunities")
 
     try:
         response = await run_api_session(
@@ -93,7 +96,10 @@ async def auto_discover_ideas() -> None:
         )
     except Exception as e:
         logger.error(f"Discovery failed: {e}")
+        log_activity("system", "discovery", "error", f"Discovery failed: {e}")
         return
+
+    log_activity("system", "discovery", "info", "Sola processing opportunities...")
 
     # Parse opportunities from response
     try:
@@ -107,18 +113,22 @@ async def auto_discover_ideas() -> None:
         opportunities = data.get("opportunities", [])
     except (json.JSONDecodeError, IndexError, KeyError):
         logger.error("Failed to parse discovery response as JSON")
+        log_activity("system", "discovery", "error", "Failed to parse Sola's discovery response — will retry next tick")
         return
 
     added = 0
     for opp in opportunities:
         topic = opp.get("topic", "").strip()
         rationale = opp.get("rationale", "")
+        ai_angle = opp.get("ai_angle", "")
         if topic:
             add_to_queue(name=topic, idea_summary=rationale)
-            log_activity("system", "discovery", "info", f"Queued opportunity: {topic}")
+            log_activity("system", "discovery", "info", f"✓ Queued: {topic} — {rationale}")
+            if ai_angle:
+                log_activity("system", "discovery", "info", f"  AI angle: {ai_angle}")
             added += 1
 
-    logger.info(f"Sola discovered {added} opportunities and added them to the queue")
+    log_activity("system", "discovery", "info", f"Sola found {added} opportunities — promoting to pipeline")
 
 
 async def dispatch_all() -> list[tuple[str, Optional[AgentResult]]]:

@@ -33,7 +33,9 @@ class ResearchAgent(BaseAgent):
 
         prompt = template.replace("{topic}", topic)
 
-        self.log(f"Researching topic: {topic}")
+        self.log(f"Topic: {topic}")
+        self.log("Scanning pain points, App Store gaps, competitor weaknesses...")
+        self.log("Calling Claude — this takes ~30-60s, hang tight...")
 
         try:
             response = await run_api_session(
@@ -44,6 +46,8 @@ class ResearchAgent(BaseAgent):
             )
         except Exception as e:
             return AgentResult(success=False, error=f"API call failed: {e}")
+
+        self.log("Response received — parsing research data...")
 
         # Try to parse the JSON response
         try:
@@ -72,7 +76,8 @@ class ResearchAgent(BaseAgent):
 
         self.project.one_pager.research_findings = json.dumps(research_data)
         if isinstance(research_data, dict):
-            self.project.one_pager.pain_points = research_data.get("pain_points", [])
+            pain_points = research_data.get("pain_points", [])
+            self.project.one_pager.pain_points = pain_points
             self.project.one_pager.target_user = json.dumps(
                 research_data.get("target_user", "")
             )
@@ -82,9 +87,16 @@ class ResearchAgent(BaseAgent):
             self.project.one_pager.competitive_landscape = json.dumps(
                 research_data.get("existing_apps", [])
             )
+            demand = research_data.get("estimated_demand", "")
+            competition = research_data.get("competition_level", "")
+            concept = research_data.get("recommended_app_concept", "")
+            if concept:
+                self.log(f"Concept: {concept}")
+            if demand and competition:
+                self.log(f"Demand: {demand} | Competition: {competition} | Pain points found: {len(pain_points)}")
 
         self.save_state()
-        self.log("Research complete")
+        self.log("Research complete — handing off to Archie for ideation")
 
         return AgentResult(
             success=True,
