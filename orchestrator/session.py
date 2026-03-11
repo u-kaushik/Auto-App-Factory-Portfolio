@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Optional
 
 import anthropic
+import openai
 
 from config.settings import settings
 
@@ -49,18 +50,25 @@ async def run_api_session(
     max_tokens: int = 4096,
     timeout: Optional[int] = None,
 ) -> str:
-    """Send a prompt to Claude API and return the response text.
+    """Send a prompt to the appropriate AI API and return the response text.
 
-    Used for reasoning tasks: research, ideation, quality gates, monetization.
-    Falls back to Claude Code CLI (OAuth) if no API key is configured.
+    Routing:
+      - Non-Claude models (e.g. codex-5.3) → OpenAI API if OPENAI_API_KEY set
+      - Claude models + ANTHROPIC_API_KEY set → Anthropic API
+      - Anything else → Claude Code CLI (OAuth fallback)
     """
     model = model or settings.routing_model
     timeout = timeout or settings.agent_routing_timeout_seconds
 
-    # Fall back to CLI when no API key — uses Claude Code OAuth subscription
+    is_openai_model = not model.startswith("claude-")
+
+    # Route non-Claude models to OpenAI when key is available
+    if is_openai_model and settings.openai_api_key:
+        return await _run_openai_session(prompt, system_prompt, model, max_tokens, timeout)
+
+    # Fall back to CLI when no Anthropic API key — uses Claude Code OAuth subscription
     if not settings.anthropic_api_key:
         full_prompt = f"{system_prompt}\n\n{prompt}".strip() if system_prompt else prompt
-        # Only Claude models work with the CLI — remap foreign models (e.g. codex-5.3) to routing model
         cli_model = model if model.startswith("claude-") else settings.routing_model
         result = await run_cli_session(
             prompt=full_prompt,
@@ -72,33 +80,53 @@ async def run_api_session(
             raise RuntimeError(result["error"])
         return result["output"]
 
+    # Anthropic API path
     client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
-
     messages = [{"role": "user", "content": prompt}]
-    kwargs = {
-        "model": model,
-        "max_tokens": max_tokens,
-        "messages": messages,
-    }
+    kwargs = {"model": model, "max_tokens": max_tokens, "messages": messages}
     if system_prompt:
         kwargs["system"] = system_prompt
 
     try:
-        response = await asyncio.wait_for(
-            client.messages.create(**kwargs),
-            timeout=timeout,
-        )
-        # Extract text from response
-        text_parts = []
-        for block in response.content:
-            if block.type == "text":
-                text_parts.append(block.text)
-        return "\n".join(text_parts)
+        response = await asyncio.wait_for(client.messages.create(**kwargs), timeout=timeout)
+        return "\n".join(b.text for b in response.content if b.type == "text")
     except asyncio.TimeoutError:
-        logger.error(f"API session timed out after {timeout}s")
+        logger.error(f"Anthropic API session timed out after {timeout}s")
         raise
     except anthropic.APIError as e:
         logger.error(f"Anthropic API error: {e}")
+        raise
+
+
+async def _run_openai_session(
+    prompt: str,
+    system_prompt: str,
+    model: str,
+    max_tokens: int,
+    timeout: Optional[int],
+) -> str:
+    """Call the OpenAI API (used for Iris / codex review model)."""
+    client = openai.AsyncOpenAI(api_key=settings.openai_api_key)
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": prompt})
+
+    try:
+        response = await asyncio.wait_for(
+            client.chat.completions.create(
+                model=model,
+                messages=messages,
+                max_completion_tokens=max_tokens,
+            ),
+            timeout=timeout,
+        )
+        return response.choices[0].message.content or ""
+    except asyncio.TimeoutError:
+        logger.error(f"OpenAI session timed out after {timeout}s")
+        raise
+    except openai.APIError as e:
+        logger.error(f"OpenAI API error: {e}")
         raise
 
 
