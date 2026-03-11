@@ -7,6 +7,7 @@ Score < 8, attempts >= 3: ESCALATE -> flag for human review
 
 import json
 import logging
+import re
 
 from agents.base import AgentResult, BaseAgent
 from config.settings import settings
@@ -86,6 +87,7 @@ class QualityGatesAgent(BaseAgent):
             return AgentResult(success=False, error=f"Quality gates API call failed: {e}")
 
         # Parse response
+        qg_data = None
         try:
             json_str = response
             if "```json" in response:
@@ -95,17 +97,50 @@ class QualityGatesAgent(BaseAgent):
 
             qg_data = json.loads(json_str)
         except (json.JSONDecodeError, IndexError):
-            self.log("Failed to parse quality gates response", "warning")
-            qg_data = {"total_score": 0, "pass": False, "blocking_issues": ["Parse error"]}
+            # Try regex extraction for JSON buried in text
+            json_match = re.search(r'\{[\s\S]*"total_score"[\s\S]*\}', response)
+            if json_match:
+                try:
+                    qg_data = json.loads(json_match.group())
+                except json.JSONDecodeError:
+                    pass
+
+        if qg_data is None:
+            self.log("Failed to parse quality gates response — forcing retry", "warning")
+            qg_data = {
+                "total_score": 0,
+                "pass": False,
+                "parse_failed": True,
+                "blocking_issues": ["Quality gates AI returned unparseable response — needs rebuild"],
+            }
 
         # Save quality gates output
         output_path = settings.outputs_dir / self.project.id / "quality_gates.json"
         with open(output_path, "w") as f:
             json.dump(qg_data, f, indent=2)
 
-        score = qg_data.get("total_score", 0)
+        score = qg_data.get("total_score", 0) or 0
         threshold = settings.quality_gate_pass_threshold
         blocking = qg_data.get("blocking_issues", [])
+
+        # Sanity check: cross-reference review score to prevent rubber-stamping
+        review_score = review_data.get("overall_score")
+        if review_score is not None and isinstance(review_score, (int, float)):
+            if review_score < 5 and score >= threshold:
+                self.log(
+                    f"SANITY CHECK: Review scored {review_score}/10 but QG scored {score}/10. "
+                    f"Capping QG score to {review_score + 2}.",
+                    "warning",
+                )
+                score = min(score, review_score + 2)
+                qg_data["total_score"] = score
+                qg_data["sanity_capped"] = True
+            # Also flag if review had parse failures
+            if review_data.get("parse_failed"):
+                self.log("Review had parse failure — QG cannot trust review data, forcing retry", "warning")
+                score = 0
+                qg_data["total_score"] = 0
+                blocking.append("Review data was unparseable — code not actually reviewed")
 
         self.log(f"Quality score: {score}/10 (threshold: {threshold})")
 
@@ -130,26 +165,22 @@ class QualityGatesAgent(BaseAgent):
                 "warning",
             )
 
-            updated = fail_quality_gate(self.project.id, score, reasons)
+            next_phase = fail_quality_gate(self.project.id, score, reasons)
 
-            if updated.status == "needs_human_review":
+            if next_phase == "needs_human_review":
                 self.log(
                     f"ESCALATE - {settings.quality_gate_max_attempts} failed attempts. "
                     "Flagging for human review.",
                     "warning",
                 )
-                return AgentResult(
-                    success=True,
-                    next_phase="needs_human_review",
-                    artifacts=[str(output_path)],
-                )
             else:
                 self.log("RETRY - Sending back to builder with feedback")
-                return AgentResult(
-                    success=True,
-                    next_phase="build",
-                    artifacts=[str(output_path)],
-                )
+
+            return AgentResult(
+                success=True,
+                next_phase=next_phase,
+                artifacts=[str(output_path)],
+            )
 
 
 register_agent("quality_gates", QualityGatesAgent)

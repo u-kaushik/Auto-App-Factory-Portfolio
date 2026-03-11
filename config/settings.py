@@ -125,7 +125,7 @@ class Settings(BaseSettings):
     # Agent limits
     agent_max_turns: int = 50
     agent_max_budget_usd: float = 2.0
-    agent_timeout_seconds: int = 600  # 10 min default
+    agent_timeout_seconds: int = 900  # 15 min — Opus needs time for 20+ Swift files
     agent_routing_timeout_seconds: int = 360  # 6 min for research/routing agents
 
     # Models (matching Doobie's setup)

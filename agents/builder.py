@@ -30,8 +30,13 @@ class BuilderAgent(BaseAgent):
         return templates
 
     def _gather_feedback(self) -> str:
-        """Collect feedback from previous review/quality gate failures."""
+        """Collect structured feedback from previous review/quality gate failures.
+
+        Returns an explicit numbered fix list so the builder addresses specific issues
+        rather than regenerating from scratch.
+        """
         feedback_parts = []
+        fix_items = []
 
         # Check for review results from previous attempts
         review_path = settings.outputs_dir / self.project.id / "review.json"
@@ -39,11 +44,17 @@ class BuilderAgent(BaseAgent):
             try:
                 with open(review_path) as f:
                     review = json.load(f)
-                feedback_parts.append(
-                    f"Previous review (score: {review.get('overall_score', '?')}/10):\n"
-                    f"Critical issues: {json.dumps(review.get('critical_issues', []), indent=2)}\n"
-                    f"Missing features: {json.dumps(review.get('missing_features', []))}"
-                )
+
+                review_score = review.get("overall_score", "?")
+                feedback_parts.append(f"Previous review score: {review_score}/10")
+
+                for issue in review.get("critical_issues", []):
+                    fix_items.append(issue)
+                for issue in review.get("issues", []):
+                    if issue not in fix_items:
+                        fix_items.append(issue)
+                for feature in review.get("missing_features", []):
+                    fix_items.append(f"Missing feature: {feature}")
             except (json.JSONDecodeError, IOError):
                 pass
 
@@ -53,21 +64,30 @@ class BuilderAgent(BaseAgent):
             try:
                 with open(qg_path) as f:
                     qg = json.load(f)
-                feedback_parts.append(
-                    f"Quality gate (score: {qg.get('total_score', '?')}/10):\n"
-                    f"Blocking issues: {json.dumps(qg.get('blocking_issues', []))}\n"
-                    f"Check details: {json.dumps(qg.get('checks', {}), indent=2)}"
-                )
+
+                qg_score = qg.get("total_score", "?")
+                feedback_parts.append(f"Quality gate score: {qg_score}/10")
+
+                for issue in qg.get("blocking_issues", []):
+                    if issue not in fix_items:
+                        fix_items.append(issue)
             except (json.JSONDecodeError, IOError):
                 pass
 
-        # Include errors from project state
-        if self.project.errors:
-            feedback_parts.append(
-                f"Previous errors:\n" + "\n".join(f"- {e}" for e in self.project.errors[-5:])
+        if fix_items:
+            feedback_parts.insert(0,
+                "THIS IS A RETRY BUILD. You MUST fix every issue listed below. "
+                "Do NOT regenerate from scratch — modify the existing code files."
             )
+            feedback_parts.append("\n## MUST FIX — Numbered issues to resolve:")
+            for i, issue in enumerate(fix_items, 1):
+                feedback_parts.append(f"{i}. {issue}")
+            return "\n".join(feedback_parts)
 
-        return "\n\n---\n\n".join(feedback_parts) if feedback_parts else "First build attempt. No prior feedback."
+        if self.project.errors:
+            return "Previous errors:\n" + "\n".join(f"- {e}" for e in self.project.errors[-5:])
+
+        return "First build attempt. No prior feedback."
 
     async def execute(self) -> AgentResult:
         self.log("Kai starting build phase")

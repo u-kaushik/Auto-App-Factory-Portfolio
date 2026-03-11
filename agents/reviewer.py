@@ -7,6 +7,7 @@ it'll have a bias and cut corners.'
 
 import json
 import logging
+import re
 
 from agents.base import AgentResult, BaseAgent
 from config.settings import settings
@@ -74,6 +75,7 @@ class ReviewerAgent(BaseAgent):
             return AgentResult(success=False, error=f"Review API call failed: {e}")
 
         # Parse review response
+        review_data = None
         try:
             json_str = response
             if "```json" in response:
@@ -83,8 +85,24 @@ class ReviewerAgent(BaseAgent):
 
             review_data = json.loads(json_str)
         except (json.JSONDecodeError, IndexError):
-            self.log("Failed to parse review response as JSON", "warning")
-            review_data = {"raw_response": response, "overall_score": 0, "pass": False}
+            # Try regex extraction for JSON buried in markdown/text
+            json_match = re.search(r'\{[\s\S]*"overall_score"[\s\S]*\}', response)
+            if json_match:
+                try:
+                    review_data = json.loads(json_match.group())
+                except json.JSONDecodeError:
+                    pass
+
+        if review_data is None:
+            self.log("Failed to parse review response as JSON — flagging for retry", "warning")
+            review_data = {
+                "raw_response": response[:2000],
+                "overall_score": None,
+                "pass": False,
+                "parse_failed": True,
+                "issues": ["Review AI returned unparseable response — needs retry"],
+                "critical_issues": ["Review parse failure — code not actually reviewed"],
+            }
 
         # Save review output
         output_path = settings.outputs_dir / self.project.id / "review.json"

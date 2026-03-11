@@ -214,8 +214,12 @@ def transition_phase(project_id: str, next_phase: str) -> ProjectState:
 
 def fail_quality_gate(
     project_id: str, score: float, reasons: list[str]
-) -> ProjectState:
-    """Handle a quality gate failure with RALP logic."""
+) -> str:
+    """Handle a quality gate failure with RALP logic.
+
+    Records the attempt and errors, but does NOT change current_phase.
+    Returns the desired next phase so the dispatcher can call transition_phase().
+    """
     with FileLock(_lock_path(project_id)):
         project = load_project(project_id)
         if project is None:
@@ -226,22 +230,12 @@ def fail_quality_gate(
         project.errors.extend(reasons)
 
         if project.quality_attempts >= settings.quality_gate_max_attempts:
-            # Escalate to human review
-            project.flagged_for_human = True
-            project.status = "needs_human_review"
-            project.current_phase = "needs_human_review"
+            next_phase = "needs_human_review"
         else:
-            # Send back to build phase with feedback
-            project.current_phase = "build"
-            project.phase_history.append(
-                PhaseHistoryEntry(
-                    phase="build",
-                    started_at=_now_iso(),
-                )
-            )
+            next_phase = "build"
 
         save_project(project)
-        return project
+        return next_phase
 
 
 def append_log(
