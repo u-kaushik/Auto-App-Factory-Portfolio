@@ -1,6 +1,9 @@
 """Dashboard overview route - active projects, shipped apps, queue, attention items."""
 
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -141,3 +144,61 @@ async def remove_from_queue_api(index: int):
         save_queue(queue)
         return {"ok": True}
     return {"error": "Invalid index"}, 400
+
+
+# --- Orchestrator process management ---
+
+_PID_FILE = Path("state/orchestrator.pid")
+
+
+def _orchestrator_pid() -> int | None:
+    """Return running orchestrator PID, or None if not running."""
+    if not _PID_FILE.exists():
+        return None
+    try:
+        pid = int(_PID_FILE.read_text().strip())
+        os.kill(pid, 0)  # signal 0 = existence check, raises if dead
+        return pid
+    except (ValueError, OSError):
+        _PID_FILE.unlink(missing_ok=True)
+        return None
+
+
+@router.get("/api/orchestrator/status")
+async def orchestrator_status():
+    pid = _orchestrator_pid()
+    return {"running": pid is not None, "pid": pid}
+
+
+@router.post("/api/orchestrator/start")
+async def orchestrator_start():
+    if _orchestrator_pid():
+        return {"ok": True, "already_running": True}
+
+    _PID_FILE.parent.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "orchestrator.main"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0,
+    )
+    _PID_FILE.write_text(str(proc.pid))
+    return {"ok": True, "pid": proc.pid}
+
+
+@router.post("/api/orchestrator/stop")
+async def orchestrator_stop():
+    pid = _orchestrator_pid()
+    if not pid:
+        return {"ok": True, "already_stopped": True}
+    try:
+        os.kill(pid, 15 if sys.platform != "win32" else 0)  # SIGTERM / fallback
+        import signal, ctypes
+        if sys.platform == "win32":
+            ctypes.windll.kernel32.TerminateProcess(
+                ctypes.windll.kernel32.OpenProcess(1, False, pid), 0
+            )
+    except OSError:
+        pass
+    _PID_FILE.unlink(missing_ok=True)
+    return {"ok": True}
