@@ -130,7 +130,7 @@ class Settings(BaseSettings):
 
     # Models (matching Doobie's setup)
     build_model: str = "claude-opus-4-6"       # Kai - builds Swift/SwiftUI code
-    review_model: str = "codex-5.3"            # Iris - independent review (avoids self-review bias)
+    review_model: str = "gpt-5.3-codex"        # Iris - independent review (avoids self-review bias)
     routing_model: str = "claude-sonnet-4-6"   # Jarvis - fast routing, logging, metadata
     gemini_model: str = "gemini-2.0-flash"     # In-app AI features wrapper
 
