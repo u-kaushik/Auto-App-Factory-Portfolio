@@ -53,6 +53,7 @@ class ProjectState(BaseModel):
     one_pager: Optional[OnePager] = None
     errors: list[str] = Field(default_factory=list)
     logs: list[LogEntry] = Field(default_factory=list)
+    assets: dict[str, str] = Field(default_factory=dict)  # name -> relative path
 
 
 # Phase ordering

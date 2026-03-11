@@ -110,8 +110,9 @@ class Settings(BaseSettings):
 
     # API keys
     anthropic_api_key: str = ""
-    openai_api_key: str = ""       # For Codex review model
-    google_ai_api_key: str = ""    # For Gemini Flash (in-app AI features)
+    openai_api_key: str = ""       # For Codex review model + DALL-E image gen
+    google_ai_api_key: str = ""    # For Gemini Flash + Imagen fallback
+    youtube_api_key: str = ""      # For Sola research (trending niches, App Store reviews)
 
     # Orchestrator
     orchestrator_interval_seconds: int = 300

@@ -71,6 +71,7 @@ class PromoVideoAgent(BaseAgent):
             icon_bytes = await generate_image(icon_prompt, size="1024x1024")
             icon_path = assets_dir / "icon_1024.png"
             icon_path.write_bytes(icon_bytes)
+            self.project.assets["icon_1024"] = str(icon_path)
             self.log(f"Icon saved: icon_1024.png ({len(icon_bytes) // 1024}KB)")
         except Exception as e:
             self.log(f"Icon generation failed: {e}", "warning")
@@ -88,9 +89,12 @@ class PromoVideoAgent(BaseAgent):
                 screen_bytes = await generate_image(screen_prompt, size="1024x1792")
                 screen_path = assets_dir / f"screenshot_{i}.png"
                 screen_path.write_bytes(screen_bytes)
+                self.project.assets[f"screenshot_{i}"] = str(screen_path)
                 self.log(f"Screenshot {i} saved ({len(screen_bytes) // 1024}KB)")
             except Exception as e:
                 self.log(f"Screenshot {i} generation failed: {e}", "warning")
+
+        self.save_state()  # persist asset paths so builder + marketing can find them
 
         self.log("Generating Votion video script and scene configuration")
 
