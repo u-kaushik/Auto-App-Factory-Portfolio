@@ -1,7 +1,7 @@
-"""Phase 8: Promo video agent (Luna) - generates video config via Votion.
+"""Phase 8: Promo video agent (Luna) - generates visual assets + video config.
 
-Creates a 15-30 second promotional video for TikTok/Instagram and App Store.
-Uses Votion inside Claude Code for actual video generation.
+Generates real images (icon + screenshots) via DALL-E 3 / Google Imagen,
+then produces a Votion video script for TikTok/Instagram/App Store.
 """
 
 import json
@@ -10,7 +10,7 @@ import logging
 from agents.base import AgentResult, BaseAgent
 from config.settings import settings
 from orchestrator.dispatcher import register_agent
-from orchestrator.session import load_prompt_template, run_api_session
+from orchestrator.session import generate_image, load_prompt_template, run_api_session
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,47 @@ class PromoVideoAgent(BaseAgent):
             .replace("{one_pager_json}", json.dumps(one_pager, indent=2))
             .replace("{listing_json}", json.dumps(listing_data, indent=2))
         )
+
+        # --- Generate visual assets ---
+        assets_dir = settings.outputs_dir / self.project.id / "assets"
+        assets_dir.mkdir(parents=True, exist_ok=True)
+
+        app_name = one_pager.get("app_name", self.project.name)
+        icon_prompt = listing_data.get("icon_prompt", "")
+        screenshot_descriptions = listing_data.get("screenshots", [])
+
+        if not icon_prompt:
+            icon_prompt = (
+                f"App icon for '{app_name}': clean, minimal, modern iOS app icon. "
+                f"{one_pager.get('tagline', '')}. "
+                "Bold design, vibrant gradient, white background, no text."
+            )
+
+        self.log("Luna generating app icon via DALL-E 3...")
+        try:
+            icon_bytes = await generate_image(icon_prompt, size="1024x1024")
+            icon_path = assets_dir / "icon_1024.png"
+            icon_path.write_bytes(icon_bytes)
+            self.log(f"Icon saved: icon_1024.png ({len(icon_bytes) // 1024}KB)")
+        except Exception as e:
+            self.log(f"Icon generation failed: {e}", "warning")
+
+        # Generate up to 3 portrait screenshots
+        for i, screen in enumerate(screenshot_descriptions[:3], 1):
+            title = screen.get("title", f"Screen {i}") if isinstance(screen, dict) else f"Screen {i}"
+            desc = screen.get("description", str(screen)) if isinstance(screen, dict) else str(screen)
+            screen_prompt = (
+                f"iPhone app screenshot mockup for '{app_name}', screen {i}: {title}. "
+                f"{desc}. Clean UI, modern design, light theme, realistic iPhone interface."
+            )
+            self.log(f"Luna generating screenshot {i}/3: {title}...")
+            try:
+                screen_bytes = await generate_image(screen_prompt, size="1024x1792")
+                screen_path = assets_dir / f"screenshot_{i}.png"
+                screen_path.write_bytes(screen_bytes)
+                self.log(f"Screenshot {i} saved ({len(screen_bytes) // 1024}KB)")
+            except Exception as e:
+                self.log(f"Screenshot {i} generation failed: {e}", "warning")
 
         self.log("Generating Votion video script and scene configuration")
 

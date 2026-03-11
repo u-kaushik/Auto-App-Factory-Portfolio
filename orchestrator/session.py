@@ -1,7 +1,7 @@
 """Spawns Claude API and CLI sessions for sub-agents."""
 
 import asyncio
-import json
+import base64
 import logging
 import os
 import shutil
@@ -196,6 +196,64 @@ async def run_cli_session(
             "error": "Claude CLI not found in PATH",
             "return_code": -1,
         }
+
+
+async def generate_image(prompt: str, size: str = "1024x1024") -> bytes:
+    """Generate an image. Tries DALL-E 3 first, falls back to Google Imagen.
+
+    size: "1024x1024" for icons, "1024x1792" for portrait screenshots.
+    Returns raw PNG bytes.
+    """
+    if settings.openai_api_key:
+        try:
+            return await _generate_dalle(prompt, size)
+        except Exception as e:
+            logger.warning(f"DALL-E 3 failed: {e} — trying Google Imagen")
+
+    if settings.google_ai_api_key:
+        try:
+            aspect = "9:16" if size == "1024x1792" else "1:1"
+            return await _generate_imagen(prompt, aspect)
+        except Exception as e:
+            logger.error(f"Google Imagen also failed: {e}")
+            raise
+
+    raise RuntimeError("No image generation key configured (OPENAI_API_KEY or GOOGLE_AI_API_KEY)")
+
+
+async def _generate_dalle(prompt: str, size: str) -> bytes:
+    client = openai.AsyncOpenAI(api_key=settings.openai_api_key)
+    response = await client.images.generate(
+        model="dall-e-3",
+        prompt=prompt[:4000],
+        n=1,
+        size=size,
+        quality="standard",
+        response_format="b64_json",
+    )
+    return base64.b64decode(response.data[0].b64_json)
+
+
+async def _generate_imagen(prompt: str, aspect_ratio: str) -> bytes:
+    try:
+        from google import genai as gai
+        from google.genai import types as gtypes
+    except ImportError:
+        raise RuntimeError("google-genai not installed. Run: pip install google-genai")
+
+    def _sync() -> bytes:
+        client = gai.Client(api_key=settings.google_ai_api_key)
+        result = client.models.generate_images(
+            model="imagen-3.0-generate-001",
+            prompt=prompt,
+            config=gtypes.GenerateImagesConfig(
+                number_of_images=1,
+                aspect_ratio=aspect_ratio,
+            ),
+        )
+        return result.generated_images[0].image.image_bytes
+
+    return await asyncio.to_thread(_sync)
 
 
 def load_prompt_template(phase: str) -> str:
