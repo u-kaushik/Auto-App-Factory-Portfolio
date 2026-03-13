@@ -3,95 +3,235 @@
 {% block nav_projects %}active{% endblock %}
 
 {% block content %}
-<h1 class="text-xl font-bold text-gray-900 mb-5">All Projects</h1>
+<div x-data="projectsList()">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-5 gap-3">
+        <h1 class="text-xl font-bold text-gray-900">All Projects</h1>
+        <div class="flex items-center space-x-2">
+            <!-- Search -->
+            <div class="relative">
+                <svg class="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input type="text" x-model="search" placeholder="Search projects..."
+                       class="pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-48">
+            </div>
+            <!-- Status Filter -->
+            <select x-model="statusFilter" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white">
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="completed">Shipped</option>
+                <option value="needs_human_review">Needs Review</option>
+                <option value="failed">Failed</option>
+            </select>
+            <!-- Sort -->
+            <select x-model="sortBy" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white hidden sm:block">
+                <option value="created_desc">Newest First</option>
+                <option value="created_asc">Oldest First</option>
+                <option value="name_asc">Name A-Z</option>
+                <option value="name_desc">Name Z-A</option>
+                <option value="quality_desc">Quality High-Low</option>
+                <option value="quality_asc">Quality Low-High</option>
+                <option value="progress_desc">Progress High-Low</option>
+                <option value="progress_asc">Progress Low-High</option>
+            </select>
+        </div>
+    </div>
 
-{% if projects %}
-<!-- Desktop table -->
-<div class="hidden sm:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-    <table class="w-full">
-        <thead>
-            <tr class="border-b border-gray-200 text-left text-xs text-gray-500 uppercase tracking-wider">
-                <th class="px-5 py-3 font-semibold">Name</th>
-                <th class="px-5 py-3 font-semibold">Status</th>
-                <th class="px-5 py-3 font-semibold">Phase</th>
-                <th class="px-5 py-3 font-semibold hidden md:table-cell">Progress</th>
-                <th class="px-5 py-3 font-semibold">Quality</th>
-                <th class="px-5 py-3 font-semibold hidden lg:table-cell">Created</th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-100">
-            {% for item in projects %}
-            <tr class="hover:bg-gray-50 cursor-pointer transition-colors" onclick="window.location='/projects/{{ item.project.id }}'">
-                <td class="px-5 py-3.5 font-medium text-gray-900 text-sm">{{ item.project.name }}</td>
-                <td class="px-5 py-3.5">
-                    {% if item.project.status == "active" %}
-                    <span class="needs-badge bg-blue-100 text-blue-700">Active</span>
-                    {% elif item.project.status == "completed" %}
-                    <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
-                    {% elif item.project.status == "needs_human_review" %}
-                    <span class="needs-badge bg-red-100 text-red-700">Needs Review</span>
-                    {% elif item.project.status == "failed" %}
-                    <span class="needs-badge bg-gray-100 text-gray-600">Failed</span>
-                    {% endif %}
-                </td>
-                <td class="px-5 py-3.5 text-gray-600 text-sm">{{ item.project.current_phase | replace("_", " ") | capitalize }}</td>
-                <td class="px-5 py-3.5 hidden md:table-cell">
-                    <div class="flex items-center space-x-2">
-                        <div class="w-24 progress-bar">
-                            <div class="progress-bar-fill bg-blue-500" style="width: {{ item.progress }}%"></div>
+    <!-- Results count -->
+    <div class="text-xs text-gray-400 mb-3" x-show="search || statusFilter !== 'all'">
+        <span x-text="filtered().length"></span> of <span x-text="projects.length"></span> projects
+    </div>
+
+    <template x-if="filtered().length > 0">
+        <div>
+            <!-- Desktop table -->
+            <div class="hidden sm:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-left text-xs text-gray-500 uppercase tracking-wider">
+                            <th class="px-5 py-3 font-semibold cursor-pointer hover:text-gray-700" @click="toggleSort('name')">
+                                Name <span x-text="sortIcon('name')" class="ml-0.5"></span>
+                            </th>
+                            <th class="px-5 py-3 font-semibold">Status</th>
+                            <th class="px-5 py-3 font-semibold cursor-pointer hover:text-gray-700" @click="toggleSort('phase')">
+                                Phase <span x-text="sortIcon('phase')" class="ml-0.5"></span>
+                            </th>
+                            <th class="px-5 py-3 font-semibold hidden md:table-cell cursor-pointer hover:text-gray-700" @click="toggleSort('progress')">
+                                Progress <span x-text="sortIcon('progress')" class="ml-0.5"></span>
+                            </th>
+                            <th class="px-5 py-3 font-semibold cursor-pointer hover:text-gray-700" @click="toggleSort('quality')">
+                                Quality <span x-text="sortIcon('quality')" class="ml-0.5"></span>
+                            </th>
+                            <th class="px-5 py-3 font-semibold hidden lg:table-cell cursor-pointer hover:text-gray-700" @click="toggleSort('created')">
+                                Created <span x-text="sortIcon('created')" class="ml-0.5"></span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        <template x-for="item in filtered()" :key="item.id">
+                            <tr class="hover:bg-gray-50 cursor-pointer transition-colors" @click="window.location='/projects/' + item.id">
+                                <td class="px-5 py-3.5 font-medium text-gray-900 text-sm" x-text="item.name"></td>
+                                <td class="px-5 py-3.5">
+                                    <span class="needs-badge"
+                                          :class="{
+                                              'bg-blue-100 text-blue-700': item.status === 'active',
+                                              'bg-green-100 text-green-700': item.status === 'completed',
+                                              'bg-red-100 text-red-700': item.status === 'needs_human_review',
+                                              'bg-gray-100 text-gray-600': item.status === 'failed',
+                                          }" x-text="item.status_label"></span>
+                                </td>
+                                <td class="px-5 py-3.5 text-gray-600 text-sm" x-text="item.phase_label"></td>
+                                <td class="px-5 py-3.5 hidden md:table-cell">
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-24 progress-bar">
+                                            <div class="progress-bar-fill bg-blue-500" :style="'width:' + item.progress + '%'"></div>
+                                        </div>
+                                        <span class="text-xs text-gray-400" x-text="item.progress + '%'"></span>
+                                    </div>
+                                </td>
+                                <td class="px-5 py-3.5">
+                                    <template x-if="item.quality_score !== null">
+                                        <span class="score-badge"
+                                              :class="{
+                                                  'bg-green-100 text-green-700': item.quality_score >= 8,
+                                                  'bg-yellow-100 text-yellow-700': item.quality_score >= 5 && item.quality_score < 8,
+                                                  'bg-red-100 text-red-700': item.quality_score < 5,
+                                              }" x-text="item.quality_score"></span>
+                                    </template>
+                                    <template x-if="item.quality_score === null">
+                                        <span class="text-gray-300">--</span>
+                                    </template>
+                                </td>
+                                <td class="px-5 py-3.5 text-gray-400 text-sm hidden lg:table-cell" x-text="item.created_short"></td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile card list -->
+            <div class="sm:hidden space-y-3">
+                <template x-for="item in filtered()" :key="item.id">
+                    <a :href="'/projects/' + item.id" class="block bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-medium text-sm text-gray-900" x-text="item.name"></span>
+                            <span class="needs-badge"
+                                  :class="{
+                                      'bg-blue-100 text-blue-700': item.status === 'active',
+                                      'bg-green-100 text-green-700': item.status === 'completed',
+                                      'bg-red-100 text-red-700': item.status === 'needs_human_review',
+                                      'bg-gray-100 text-gray-600': item.status === 'failed',
+                                  }" x-text="item.status_label"></span>
                         </div>
-                        <span class="text-xs text-gray-400">{{ item.progress }}%</span>
-                    </div>
-                </td>
-                <td class="px-5 py-3.5">
-                    {% if item.project.quality_score is not none %}
-                    <span class="score-badge {% if item.project.quality_score >= 8 %}bg-green-100 text-green-700{% elif item.project.quality_score >= 5 %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %}">
-                        {{ item.project.quality_score }}
-                    </span>
-                    {% else %}
-                    <span class="text-gray-300">--</span>
-                    {% endif %}
-                </td>
-                <td class="px-5 py-3.5 text-gray-400 text-sm hidden lg:table-cell">{{ item.project.created_at | shortdate }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
+                        <div class="flex items-center justify-between text-xs text-gray-500 mb-2">
+                            <span x-text="item.phase_label"></span>
+                            <template x-if="item.quality_score !== null">
+                                <span class="score-badge"
+                                      :class="{
+                                          'bg-green-100 text-green-700': item.quality_score >= 8,
+                                          'bg-yellow-100 text-yellow-700': item.quality_score >= 5 && item.quality_score < 8,
+                                          'bg-red-100 text-red-700': item.quality_score < 5,
+                                      }" x-text="item.quality_score"></span>
+                            </template>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-bar-fill bg-blue-500" :style="'width:' + item.progress + '%'"></div>
+                        </div>
+                    </a>
+                </template>
+            </div>
+        </div>
+    </template>
 
-<!-- Mobile card list -->
-<div class="sm:hidden space-y-3">
-    {% for item in projects %}
-    <a href="/projects/{{ item.project.id }}" class="block bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-        <div class="flex items-center justify-between mb-2">
-            <span class="font-medium text-sm text-gray-900">{{ item.project.name }}</span>
-            {% if item.project.status == "active" %}
-            <span class="needs-badge bg-blue-100 text-blue-700">Active</span>
-            {% elif item.project.status == "completed" %}
-            <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
-            {% elif item.project.status == "needs_human_review" %}
-            <span class="needs-badge bg-red-100 text-red-700">Needs Review</span>
-            {% elif item.project.status == "failed" %}
-            <span class="needs-badge bg-gray-100 text-gray-600">Failed</span>
-            {% endif %}
+    <template x-if="filtered().length === 0 && projects.length > 0">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center text-gray-400 text-sm">
+            No projects match your filters.
         </div>
-        <div class="flex items-center justify-between text-xs text-gray-500 mb-2">
-            <span>{{ item.project.current_phase | replace("_", " ") | capitalize }}</span>
-            {% if item.project.quality_score is not none %}
-            <span class="score-badge {% if item.project.quality_score >= 8 %}bg-green-100 text-green-700{% elif item.project.quality_score >= 5 %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %}">
-                {{ item.project.quality_score }}
-            </span>
-            {% endif %}
+    </template>
+
+    <template x-if="projects.length === 0">
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center text-gray-400 text-sm">
+            No projects yet.
         </div>
-        <div class="progress-bar">
-            <div class="progress-bar-fill bg-blue-500" style="width: {{ item.progress }}%"></div>
-        </div>
-    </a>
-    {% endfor %}
+    </template>
 </div>
-{% else %}
-<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center text-gray-400 text-sm">
-    No projects yet.
-</div>
-{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function projectsList() {
+    const statusLabels = { active: 'Active', completed: 'Shipped', needs_human_review: 'Needs Review', failed: 'Failed' };
+    function prettify(s) { return s ? s.replace(/_/g, ' ').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : ''; }
+    function shortDate(iso) {
+        if (!iso || iso.length < 16) return iso || '';
+        const d = iso.substring(8, 10).replace(/^0/, '');
+        const m = iso.substring(5, 7).replace(/^0/, '');
+        return d + '/' + m + ' ' + iso.substring(11, 16);
+    }
+
+    const raw = {{ projects_json | safe }};
+    const projects = raw.map(p => ({
+        id: p.id,
+        name: p.name,
+        status: p.status,
+        status_label: statusLabels[p.status] || p.status,
+        phase: p.current_phase,
+        phase_label: prettify(p.current_phase),
+        progress: p.progress,
+        quality_score: p.quality_score !== undefined ? p.quality_score : null,
+        created_at: p.created_at || '',
+        created_short: shortDate(p.created_at),
+    }));
+
+    return {
+        projects,
+        search: '',
+        statusFilter: 'all',
+        sortBy: 'created_desc',
+        toggleSort(field) {
+            const map = {
+                name: ['name_asc', 'name_desc'],
+                phase: ['phase_asc', 'phase_desc'],
+                progress: ['progress_desc', 'progress_asc'],
+                quality: ['quality_desc', 'quality_asc'],
+                created: ['created_desc', 'created_asc'],
+            };
+            const [a, b] = map[field] || [];
+            this.sortBy = this.sortBy === a ? b : a;
+        },
+        sortIcon(field) {
+            if (this.sortBy.startsWith(field + '_') || (field === 'created' && this.sortBy.startsWith('created_'))) {
+                return this.sortBy.endsWith('_asc') ? '\u25B2' : '\u25BC';
+            }
+            return '';
+        },
+        filtered() {
+            let list = this.projects;
+            if (this.search) {
+                const q = this.search.toLowerCase();
+                list = list.filter(p => p.name.toLowerCase().includes(q) || p.phase_label.toLowerCase().includes(q));
+            }
+            if (this.statusFilter !== 'all') {
+                list = list.filter(p => p.status === this.statusFilter);
+            }
+            list = [...list];
+            const [field, dir] = this.sortBy.split('_');
+            const mul = dir === 'asc' ? 1 : -1;
+            list.sort((a, b) => {
+                let va, vb;
+                switch (field) {
+                    case 'name': va = a.name.toLowerCase(); vb = b.name.toLowerCase(); break;
+                    case 'phase': va = a.phase; vb = b.phase; break;
+                    case 'progress': va = a.progress; vb = b.progress; break;
+                    case 'quality': va = a.quality_score ?? -1; vb = b.quality_score ?? -1; break;
+                    case 'created': va = a.created_at; vb = b.created_at; break;
+                    default: va = a.created_at; vb = b.created_at;
+                }
+                if (va < vb) return -1 * mul;
+                if (va > vb) return 1 * mul;
+                return 0;
+            });
+            return list;
+        },
+    };
+}
+</script>
 {% endblock %}

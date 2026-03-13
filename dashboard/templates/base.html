@@ -43,7 +43,64 @@
                         </a>
                     </nav>
                 </div>
-                {% block header_right %}{% endblock %}
+                <div class="flex items-center space-x-3">
+                    {% block header_right %}{% endblock %}
+                    <!-- Notification Bell -->
+                    <div x-data="notificationBell()" class="relative">
+                        <button @click="toggle()" class="relative p-1.5 rounded-lg hover:bg-gray-100 transition-colors">
+                            <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                            <span x-show="unreadCount > 0" x-cloak class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[0.6rem] font-bold rounded-full flex items-center justify-center" x-text="unreadCount"></span>
+                        </button>
+                        <!-- Dropdown -->
+                        <div x-show="open" x-cloak @click.outside="open = false"
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 scale-95"
+                             x-transition:enter-end="opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-95"
+                             class="absolute right-0 mt-2 w-80 bg-white rounded-xl border border-gray-200 shadow-lg z-50 overflow-hidden">
+                            <div class="px-4 py-2.5 border-b border-gray-100 flex items-center justify-between">
+                                <span class="text-sm font-semibold text-gray-900">Notifications</span>
+                                <button x-show="items.length > 0" @click="markAllRead()" class="text-xs text-blue-600 hover:text-blue-700 font-medium">Mark all read</button>
+                            </div>
+                            <div class="max-h-72 overflow-y-auto">
+                                <template x-for="item in items" :key="item.id">
+                                    <div class="px-4 py-3 border-b border-gray-50 hover:bg-gray-50 transition-colors"
+                                         :class="readIds.includes(item.id) ? 'opacity-50' : ''">
+                                        <div class="flex items-start justify-between">
+                                            <div class="flex items-center space-x-2.5 min-w-0">
+                                                <div class="w-7 h-7 rounded-md flex items-center justify-center text-white text-[0.6rem] font-bold flex-shrink-0"
+                                                     :class="item.color" x-text="item.initials"></div>
+                                                <div class="min-w-0">
+                                                    <div class="text-sm font-medium text-gray-900 truncate" x-text="item.name"></div>
+                                                    <div class="flex items-center space-x-1.5 mt-0.5">
+                                                        <span class="text-xs font-medium"
+                                                              :class="item.type === 'error' ? 'text-red-500' : 'text-yellow-600'"
+                                                              x-text="item.action"></span>
+                                                        <span class="text-xs text-gray-400" x-text="item.phase"></span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center space-x-1 flex-shrink-0 ml-2">
+                                                <button x-show="!readIds.includes(item.id)" @click.stop="markRead(item.id)" class="p-0.5 rounded hover:bg-gray-200" title="Mark read">
+                                                    <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                                </button>
+                                                <button @click.stop="dismiss(item.id)" class="p-0.5 rounded hover:bg-gray-200" title="Dismiss">
+                                                    <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <a :href="'/projects/' + item.id" class="text-xs text-blue-600 hover:text-blue-700 mt-1 inline-block" @click.stop>Open project</a>
+                                    </div>
+                                </template>
+                                <div x-show="items.length === 0" class="py-8 text-center text-gray-400 text-sm">
+                                    No notifications
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </header>
@@ -55,6 +112,46 @@
     {% endblock %}
 
     <script src="/static/js/app.js"></script>
+    <script>
+    function notificationBell() {
+        return {
+            open: false,
+            items: [],
+            readIds: JSON.parse(localStorage.getItem('factory_notif_read') || '[]'),
+            dismissedIds: JSON.parse(localStorage.getItem('factory_notif_dismissed') || '[]'),
+            get unreadCount() {
+                return this.items.filter(i => !this.readIds.includes(i.id)).length;
+            },
+            async init() {
+                await this.refresh();
+                setInterval(() => this.refresh(), 15000);
+            },
+            async refresh() {
+                try {
+                    const resp = await fetch('/api/notifications');
+                    const all = await resp.json();
+                    this.items = all.filter(i => !this.dismissedIds.includes(i.id));
+                } catch (e) {}
+            },
+            toggle() { this.open = !this.open; },
+            markRead(id) {
+                if (!this.readIds.includes(id)) {
+                    this.readIds.push(id);
+                    localStorage.setItem('factory_notif_read', JSON.stringify(this.readIds));
+                }
+            },
+            markAllRead() {
+                this.readIds = this.items.map(i => i.id);
+                localStorage.setItem('factory_notif_read', JSON.stringify(this.readIds));
+            },
+            dismiss(id) {
+                this.dismissedIds.push(id);
+                localStorage.setItem('factory_notif_dismissed', JSON.stringify(this.dismissedIds));
+                this.items = this.items.filter(i => i.id !== id);
+            },
+        };
+    }
+    </script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

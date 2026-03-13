@@ -12,18 +12,31 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 font-mono text-xs max-h-[75vh] overflow-y-auto" id="feed-container">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 max-h-[75vh] overflow-y-auto" id="feed-container">
         <template x-for="entry in entries" :key="entry._idx">
-            <div class="flex space-x-2 py-1 border-b border-gray-50" :class="{
-                'text-red-600': entry.event === 'error' || entry.level === 'error',
-                'text-yellow-600': entry.event === 'warning' || entry.level === 'warning',
-                'text-gray-700': entry.event !== 'error' && entry.event !== 'warning' && entry.level !== 'error' && entry.level !== 'warning'
+            <div class="py-2.5 border-b border-gray-100 last:border-b-0" :class="{
+                'bg-red-50': entry.event === 'error' || entry.level === 'error',
+                'bg-yellow-50': entry.event === 'warning' || entry.level === 'warning',
             }">
-                <span class="text-gray-400 shrink-0" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
-                <span class="text-blue-500 shrink-0 font-semibold" x-text="'[' + (entry.project_name || entry.project_id || '').substring(0, 20) + ']'"></span>
-                <span class="text-purple-500 shrink-0" x-text="entry.phase || ''"></span>
-                <span x-text="entry.message || JSON.stringify(entry)"></span>
-                <span x-show="entry.cost_usd" class="text-emerald-600 shrink-0 ml-auto" x-text="entry.cost_usd ? '$' + entry.cost_usd.toFixed(4) : ''"></span>
+                <!-- Line 1: Timestamp, Agent avatar + name, Project name -->
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs text-gray-400 font-mono shrink-0" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
+                    <img :src="agentImage(entry.phase)" :alt="agentName(entry.phase)"
+                         class="w-5 h-5 rounded-full object-cover shrink-0">
+                    <span class="text-sm font-semibold shrink-0" :class="{
+                        'text-red-600': entry.level === 'error' || entry.event === 'error',
+                        'text-yellow-600': entry.level === 'warning' || entry.event === 'warning',
+                        'text-gray-900': entry.level !== 'error' && entry.level !== 'warning' && entry.event !== 'error' && entry.event !== 'warning'
+                    }" x-text="agentName(entry.phase)"></span>
+                    <span class="text-xs text-gray-400 shrink-0" x-text="prettyPhase(entry.phase)"></span>
+                    <span x-show="entry.project_name && entry.project_name !== 'System'"
+                          class="text-xs font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded shrink-0"
+                          x-text="entry.project_name"></span>
+                    <span x-show="entry.cost_usd" class="text-xs text-emerald-600 ml-auto shrink-0 font-mono"
+                          x-text="entry.cost_usd ? '$' + entry.cost_usd.toFixed(4) : ''"></span>
+                </div>
+                <!-- Line 2: Message -->
+                <div class="mt-1 ml-7 text-sm text-gray-600 break-words" x-text="formatMessage(entry)"></div>
             </div>
         </template>
         <div x-show="entries.length === 0" class="text-gray-400 text-center py-12 text-sm">
@@ -36,11 +49,45 @@
 {% block scripts %}
 <script>
 function feedData() {
+    const agents = {
+        research: { name: 'Sola', image: '/static/img/avatars/Sola.png' },
+        discovery: { name: 'Sola', image: '/static/img/avatars/Sola.png' },
+        ideation: { name: 'Archie', image: '/static/img/avatars/Archie.png' },
+        product_management: { name: 'Quinn', image: '/static/img/avatars/Quinn.png' },
+        build: { name: 'Kai', image: '/static/img/avatars/Kai.png' },
+        review: { name: 'Iris', image: '/static/img/avatars/Iris.png' },
+        quality_gates: { name: 'Iris', image: '/static/img/avatars/Iris.png' },
+        monetization: { name: 'Penny', image: '/static/img/avatars/Penny.png' },
+        app_store_prep: { name: 'Echo', image: '/static/img/avatars/Echo.png' },
+        promo_video: { name: 'Luna', image: '/static/img/avatars/Luna.png' },
+        marketing: { name: 'Echo', image: '/static/img/avatars/Echo.png' },
+        devops: { name: 'Dash', image: '/static/img/avatars/Dash.png' },
+        finance: { name: 'Penny', image: '/static/img/avatars/Penny.png' },
+        human: { name: 'Utkarsh', image: '/static/img/avatars/Utkarsh.png' },
+    };
+    const defaultAgent = { name: 'Jarvis', image: '/static/img/avatars/Jarvis.png' };
+
+    function prettify(s) {
+        return s ? s.replace(/_/g, ' ').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : '';
+    }
+
     return {
         entries: [],
         connected: false,
         ws: null,
         idx: 0,
+        agentName(phase) { return (agents[phase] || defaultAgent).name; },
+        agentImage(phase) { return (agents[phase] || defaultAgent).image; },
+        prettyPhase(phase) { return prettify(phase); },
+        formatMessage(entry) {
+            if (entry.message) return entry.message;
+            // Avoid raw JSON dump — extract useful fields
+            const parts = [];
+            if (entry.event) parts.push(prettify(entry.event));
+            if (entry.detail) parts.push(entry.detail);
+            if (parts.length) return parts.join(' — ');
+            return 'Activity logged';
+        },
         init() {
             this.connect();
         },

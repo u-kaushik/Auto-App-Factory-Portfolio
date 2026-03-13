@@ -19,7 +19,9 @@ from dashboard.utils import (
     project_color,
     project_initials,
     progress_color,
+    prettify,
     BUILDING_PHASES,
+    STATUS_LABELS,
 )
 
 router = APIRouter()
@@ -222,3 +224,34 @@ async def orchestrator_resume():
     from orchestrator.dispatcher import set_paused
     set_paused(False)
     return {"ok": True, "paused": False}
+
+
+@router.get("/api/notifications")
+async def api_notifications():
+    """Return human-review and failed projects as notification items."""
+    all_projects = list_projects()
+    notifications = []
+    for p in all_projects:
+        if p.status == "needs_human_review":
+            notifications.append({
+                "id": p.id,
+                "name": p.name,
+                "action": "Needs Review",
+                "type": "review",
+                "initials": project_initials(p.name),
+                "color": project_color(p.name),
+                "phase": prettify(p.current_phase),
+                "time": p.updated_at or p.created_at,
+            })
+        elif p.status == "failed":
+            notifications.append({
+                "id": p.id,
+                "name": p.name,
+                "action": "Failed",
+                "type": "error",
+                "initials": project_initials(p.name),
+                "color": project_color(p.name),
+                "phase": prettify(p.current_phase),
+                "time": p.updated_at or p.created_at,
+            })
+    return notifications

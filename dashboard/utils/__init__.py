@@ -8,9 +8,11 @@ from dashboard.utils.project_helpers import (
     project_color,
     project_initials,
     progress_color,
+    prettify,
     BUILDING_PHASES,
     COLOR_PALETTE,
     PHASE_LABELS,
+    STATUS_LABELS,
 )
 
 __all__ = [
@@ -21,7 +23,9 @@ __all__ = [
     "project_color",
     "project_initials",
     "progress_color",
+    "prettify",
     "BUILDING_PHASES",
     "COLOR_PALETTE",
     "PHASE_LABELS",
+    "STATUS_LABELS",
 ]
