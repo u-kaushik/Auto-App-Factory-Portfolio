@@ -165,8 +165,14 @@ async def dispatch_all() -> list[tuple[str, Optional[AgentResult]]]:
 
     _load_all_agents()
 
-    # Auto-discover ideas if queue is empty and we have capacity
-    if active_count() < settings.max_active_projects and not load_queue():
+    # Get all active projects FIRST — they take priority over discovery
+    projects = list_active_projects()
+    work_phases = {"research", "ideation", "build", "review", "monetization",
+                   "app_store_prep", "promo_video", "marketing"}
+    has_work = any(p.current_phase in work_phases for p in projects)
+
+    # Only discover new ideas if no active projects need work
+    if not has_work and active_count() < settings.max_active_projects and not load_queue():
         await auto_discover_ideas()
 
     # Promote ideas from queue if there's capacity
@@ -175,9 +181,7 @@ async def dispatch_all() -> list[tuple[str, Optional[AgentResult]]]:
         if promoted is None:
             break
         logger.info(f"Promoted '{promoted.name}' from queue as {promoted.id}")
-
-    # Get all active projects
-    projects = list_active_projects()
+        projects.append(promoted)  # Include in this tick's dispatch
     if not projects:
         logger.info("No active projects to process")
         return []
