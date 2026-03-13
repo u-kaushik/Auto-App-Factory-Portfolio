@@ -40,7 +40,7 @@ def _load_one_pager(project_id: str) -> dict | None:
 
 def _enrich_project(project) -> dict:
     """Build enriched display data for a single active project."""
-    progress = phase_progress(project.current_phase)
+    progress = phase_progress(project.current_phase, project.status)
     agent = phase_agent(project.current_phase)
     return {
         "project": project,

@@ -11,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from pathlib import Path
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from config.settings import settings
 from dashboard.routes import dashboard, projects, feed
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -23,8 +24,8 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
     """Simple cookie-based password wall for the dashboard."""
 
     async def dispatch(self, request: Request, call_next):
-        # Allow static files through (CSS/JS/images needed for login page)
-        if request.url.path.startswith("/static"):
+        # Allow static files and asset images through
+        if request.url.path.startswith("/static") or request.url.path.startswith("/assets/"):
             return await call_next(request)
 
         # Check for auth cookie
@@ -78,6 +79,7 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 # Include routers
 app.include_router(dashboard.router)
 app.include_router(projects.router)
+app.include_router(projects.assets_router)
 app.include_router(feed.router)
 
 # Templates

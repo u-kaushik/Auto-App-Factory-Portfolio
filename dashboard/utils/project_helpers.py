@@ -33,10 +33,18 @@ PHASE_LABELS = {
 
 # --- Helper functions ---
 
-def phase_progress(current_phase: str) -> int:
-    """Calculate progress percentage based on current phase."""
-    if current_phase == "completed":
+def phase_progress(current_phase: str, status: str = "active") -> int:
+    """Calculate progress percentage based on current phase and status."""
+    if current_phase == "completed" or status == "completed":
         return 100
+    if status == "needs_human_review":
+        # Show progress up to quality_gates (where review happens)
+        total = len(PHASES) - 1
+        try:
+            idx = PHASES.index("quality_gates")
+            return int((idx / total) * 100)
+        except ValueError:
+            return 50
     total = len(PHASES) - 1  # exclude "completed"
     try:
         idx = PHASES.index(current_phase)

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from fastapi import APIRouter, Request, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.templating import Jinja2Templates
 
 from config.settings import settings
@@ -23,7 +24,7 @@ async def projects_list(request: Request):
     for p in all_projects:
         project_data.append({
             "project": p,
-            "progress": phase_progress(p.current_phase),
+            "progress": phase_progress(p.current_phase, p.status),
             "phase_index": PHASES.index(p.current_phase) if p.current_phase in PHASES else 0,
         })
 
@@ -86,15 +87,27 @@ async def project_detail(request: Request, project_id: str):
     assets_dir = output_dir / "assets"
     asset_files = list(assets_dir.glob("*.png")) if assets_dir.exists() else []
 
+    # Separate icon and screenshots for display
+    icon_file = None
+    screenshot_files = []
+    for af in asset_files:
+        if "icon" in af.name.lower():
+            icon_file = af.name
+        elif "screenshot" in af.name.lower():
+            screenshot_files.append(af.name)
+    screenshot_files.sort()
+
     return templates.TemplateResponse("project_detail.html", {
         "request": request,
         "project": project,
-        "progress": phase_progress(project.current_phase),
+        "progress": phase_progress(project.current_phase, project.status),
         "one_pager": one_pager_data,
         "research": research_data,
         "artifacts": artifacts,
         "swift_file_count": len(swift_files),
         "asset_files": [f.name for f in asset_files],
+        "icon_file": icon_file,
+        "screenshot_files": screenshot_files,
         "phases": PHASES,
     })
 
@@ -106,3 +119,19 @@ async def api_project_detail(project_id: str):
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
     return project.model_dump()
+
+
+# Serve asset images (icons, screenshots) — mounted outside /projects prefix
+from fastapi import APIRouter as _AR
+assets_router = _AR()
+
+@assets_router.get("/assets/{project_id}/{filename}")
+async def serve_asset(project_id: str, filename: str):
+    """Serve generated asset files (icons, screenshots) for display."""
+    # Sanitize to prevent path traversal
+    if ".." in project_id or ".." in filename or "/" in filename:
+        raise HTTPException(status_code=400, detail="Invalid path")
+    path = settings.outputs_dir / project_id / "assets" / filename
+    if not path.exists() or not path.is_file():
+        raise HTTPException(status_code=404, detail="Asset not found")
+    return FileResponse(path, media_type="image/png")
