@@ -2,38 +2,13 @@
 {% block title %}Dashboard - App Factory{% endblock %}
 {% block nav_dashboard %}active{% endblock %}
 
-{% block header_right %}
-{% if attention_count > 0 %}
-<span class="needs-badge bg-red-100 text-red-700">{{ attention_count }} NEEDS</span>
-{% endif %}
-{% endblock %}
+{% block header_right %}{% endblock %}
 
 {% block body %}
 <div x-data="dashboardApp()" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6">
     <div class="flex flex-col lg:flex-row gap-6">
         <!-- Main Content -->
         <div class="flex-1 min-w-0">
-
-            <!-- Action Bar (items needing attention) -->
-            {% if action_items %}
-            <div class="space-y-2 mb-5">
-                {% for item in action_items %}
-                <div class="action-item flex-wrap gap-2">
-                    <div class="flex items-center min-w-0">
-                        <div class="avatar {{ item.color }} mr-3">{{ item.initials }}</div>
-                        <span class="font-medium text-sm text-gray-900 mr-2 truncate">{{ item.project.name }}</span>
-                        <span class="text-sm text-gray-500 hidden sm:inline">{{ item.action }}</span>
-                    </div>
-                    <div class="flex items-center space-x-2 ml-auto">
-                        <a href="/projects/{{ item.project.id }}" class="btn btn-outline text-xs">Open</a>
-                        {% if item.action == "Ready to Submit" %}
-                        <button class="btn btn-orange text-xs">Mark Submitted</button>
-                        {% endif %}
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
 
             <!-- Control Buttons -->
             <div class="flex items-center space-x-2 mb-6" x-data="orchestratorControl()">

@@ -57,26 +57,6 @@ def _enrich_project(project) -> dict:
     }
 
 
-def _build_action_items(needs_attention, active):
-    """Build list of items requiring user action."""
-    items = []
-    for p in needs_attention:
-        items.append({
-            "project": p,
-            "action": "Needs Review",
-            "initials": project_initials(p.name),
-            "color": project_color(p.name),
-        })
-    for p in active:
-        if p.current_phase == "app_store_prep":
-            items.append({
-                "project": p,
-                "action": "Ready to Submit",
-                "initials": project_initials(p.name),
-                "color": project_color(p.name),
-            })
-    return items
-
 
 @router.get("/")
 async def dashboard_overview(request: Request):
@@ -85,8 +65,6 @@ async def dashboard_overview(request: Request):
 
     active = [p for p in all_projects if p.status == "active"]
     shipped = [p for p in all_projects if p.status == "completed"]
-    needs_attention = [p for p in all_projects if p.status == "needs_human_review"]
-    failed = [p for p in all_projects if p.status == "failed"]
     queue = load_queue()
 
     shipped_data = [
@@ -99,10 +77,8 @@ async def dashboard_overview(request: Request):
         "building_count": len([p for p in active if p.current_phase in BUILDING_PHASES]),
         "shipped_count": len(shipped),
         "queue_length": len(queue),
-        "attention_count": len(needs_attention) + len(failed),
         "active_projects": [_enrich_project(p) for p in active],
         "shipped_projects": shipped_data,
-        "action_items": _build_action_items(needs_attention, active),
         "queue_items": queue,
         "agent_personas": AGENT_PERSONAS,
     })
