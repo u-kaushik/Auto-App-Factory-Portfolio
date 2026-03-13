@@ -36,7 +36,7 @@ def register_agent(phase: str, agent_cls: type[BaseAgent]) -> None:
 
 def _load_all_agents() -> None:
     """Import all agent modules to trigger registration."""
-    from agents import research, ideation, builder, reviewer, quality_gates
+    from agents import research, ideation, builder, reviewer
     from agents import monetization, app_store_prep, promo_video, marketing
 
 

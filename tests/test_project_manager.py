@@ -125,39 +125,52 @@ class TestPhaseTransitions:
             transition_phase("nonexistent", "ideation")
 
 
-class TestQualityGates:
+class TestReviewRALP:
+    """Test the RALP retry/escalate logic (unified review phase)."""
+
     def test_fail_sends_back_to_build(self, mock_settings):
         p = create_project("TestApp")
-        # Advance to quality_gates
+        # Advance to review phase
         transition_phase(p.id, "ideation")
         transition_phase(p.id, "build")
         transition_phase(p.id, "review")
-        transition_phase(p.id, "quality_gates")
 
-        updated = fail_quality_gate(p.id, 5.0, ["Bad code quality"])
-        assert updated.current_phase == "build"
-        assert updated.quality_attempts == 1
-        assert updated.quality_score == 5.0
+        # fail_quality_gate returns the next phase as a string
+        next_phase = fail_quality_gate(p.id, 0, ["Missing features"])
+        assert next_phase == "build"
+
+        loaded = load_project(p.id)
+        assert loaded.quality_attempts == 1
 
     def test_three_failures_flags_for_human(self, mock_settings):
         p = create_project("TestApp")
         transition_phase(p.id, "ideation")
         transition_phase(p.id, "build")
         transition_phase(p.id, "review")
-        transition_phase(p.id, "quality_gates")
 
         # Fail 3 times
         for i in range(3):
-            p = fail_quality_gate(p.id, 4.0, [f"Failure {i+1}"])
+            next_phase = fail_quality_gate(p.id, 0, [f"Failure {i+1}"])
             if i < 2:
-                # After first two failures, it goes back to build
-                assert p.current_phase == "build"
-                # Need to re-advance to quality_gates
+                # After first two failures, goes back to build
+                assert next_phase == "build"
+                # Re-advance to review
+                transition_phase(p.id, "build")
                 transition_phase(p.id, "review")
-                transition_phase(p.id, "quality_gates")
 
-        assert p.flagged_for_human is True
-        assert p.status == "needs_human_review"
+        # Third failure escalates
+        assert next_phase == "needs_human_review"
+        loaded = load_project(p.id)
+        assert loaded.quality_attempts == 3
+
+    def test_review_can_advance_to_monetization(self, mock_settings):
+        """Review PASS advances directly to monetization (no quality_gates phase)."""
+        p = create_project("TestApp")
+        transition_phase(p.id, "ideation")
+        transition_phase(p.id, "build")
+        transition_phase(p.id, "review")
+        p = transition_phase(p.id, "monetization")
+        assert p.current_phase == "monetization"
 
 
 class TestLogs:

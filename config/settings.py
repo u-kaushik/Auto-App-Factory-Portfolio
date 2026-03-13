@@ -34,14 +34,7 @@ AGENT_PERSONAS = {
     },
     "review": {
         "name": "Iris",
-        "role": "Reviewer",
-        "avatar": "IR",
-        "image": "/static/img/avatars/Iris.png",
-        "color": "bg-emerald-500",
-    },
-    "quality_gates": {
-        "name": "Iris",
-        "role": "Quality Gates",
+        "role": "Code Review",
         "avatar": "IR",
         "image": "/static/img/avatars/Iris.png",
         "color": "bg-emerald-500",
@@ -120,9 +113,8 @@ class Settings(BaseSettings):
     orchestrator_interval_seconds: int = 300
     max_active_projects: int = 5
 
-    # Quality gates
-    quality_gate_pass_threshold: int = 8
-    quality_gate_max_attempts: int = 3
+    # Review RALP retry limit (Kai ↔ Iris loop until all issues fixed)
+    quality_gate_max_attempts: int = 10
 
     # Agent limits
     agent_max_turns: int = 50

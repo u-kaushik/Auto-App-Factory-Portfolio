@@ -52,66 +52,53 @@ class BuilderAgent(BaseAgent):
         return "none"
 
     def _gather_feedback(self) -> str:
-        """Collect structured feedback from previous review/quality gate failures.
+        """Collect structured feedback from the previous review.
 
-        Returns an explicit numbered fix list so the builder addresses specific issues
-        rather than regenerating from scratch.
+        The unified review.json contains blocking_issues with per-file fix
+        instructions and missing_features — feed them directly to the builder.
         """
-        feedback_parts = []
+        review_path = settings.outputs_dir / self.project.id / "review.json"
+        if not review_path.exists():
+            if self.project.errors:
+                return "Previous errors:\n" + "\n".join(f"- {e}" for e in self.project.errors[-5:])
+            return "First build attempt. No prior feedback."
+
+        try:
+            with open(review_path) as f:
+                review = json.load(f)
+        except (json.JSONDecodeError, IOError):
+            return "First build attempt. No prior feedback."
+
         fix_items = []
 
-        # Check for review results from previous attempts
-        review_path = settings.outputs_dir / self.project.id / "review.json"
-        if review_path.exists():
-            try:
-                with open(review_path) as f:
-                    review = json.load(f)
+        for issue in review.get("blocking_issues", []):
+            file = issue.get("file", "")
+            desc = issue.get("issue", str(issue))
+            fix = issue.get("fix", "")
+            entry = f"[{file}] {desc}"
+            if fix:
+                entry += f" → FIX: {fix}"
+            fix_items.append(entry)
 
-                review_score = review.get("overall_score", "?")
-                feedback_parts.append(f"Previous review score: {review_score}/10")
+        for feature in review.get("missing_features", []):
+            fix_items.append(f"MISSING FEATURE: {feature} — implement fully per one-pager")
 
-                for issue in review.get("critical_issues", []):
-                    fix_items.append(issue)
-                for issue in review.get("issues", []):
-                    if issue not in fix_items:
-                        fix_items.append(issue)
-                for feature in review.get("missing_features", []):
-                    fix_items.append(f"Missing feature: {feature}")
-            except (json.JSONDecodeError, IOError):
-                pass
+        for w in review.get("warnings", []):
+            fix_items.append(f"[WARNING] [{w.get('file', '')}] {w.get('issue', '')}")
 
-        # Check for quality gate results
-        qg_path = settings.outputs_dir / self.project.id / "quality_gates.json"
-        if qg_path.exists():
-            try:
-                with open(qg_path) as f:
-                    qg = json.load(f)
+        if not fix_items:
+            return "First build attempt. No prior feedback."
 
-                qg_score = qg.get("total_score", "?")
-                feedback_parts.append(f"Quality gate score: {qg_score}/10")
+        parts = [
+            "THIS IS A RETRY BUILD. Fix every issue below.",
+            "Read existing Swift files first, then edit — do NOT recreate from scratch.",
+            "",
+            "## MUST FIX:",
+        ]
+        for i, item in enumerate(fix_items, 1):
+            parts.append(f"{i}. {item}")
 
-                for issue in qg.get("blocking_issues", []):
-                    if issue not in fix_items:
-                        fix_items.append(issue)
-            except (json.JSONDecodeError, IOError):
-                pass
-
-        if fix_items:
-            feedback_parts.insert(0,
-                "THIS IS A RETRY BUILD. You MUST fix every issue listed below. "
-                "Do NOT regenerate from scratch — modify the existing code files.\n"
-                "IMPORTANT: The existing Swift files in this directory are from your previous build. "
-                "Read them first with the Read tool, then edit only the parts that need fixing."
-            )
-            feedback_parts.append("\n## MUST FIX — Numbered issues to resolve:")
-            for i, issue in enumerate(fix_items, 1):
-                feedback_parts.append(f"{i}. {issue}")
-            return "\n".join(feedback_parts)
-
-        if self.project.errors:
-            return "Previous errors:\n" + "\n".join(f"- {e}" for e in self.project.errors[-5:])
-
-        return "First build attempt. No prior feedback."
+        return "\n".join(parts)
 
     async def execute(self) -> AgentResult:
         self.log("Kai starting build phase")

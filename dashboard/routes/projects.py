@@ -4,11 +4,11 @@ import json
 from pathlib import Path
 
 from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from config.settings import settings
-from orchestrator.project_manager import list_projects, load_project, PHASES
+from orchestrator.project_manager import list_projects, load_project, save_project, append_log, PHASES
 from dashboard.utils import phase_progress
 
 router = APIRouter(prefix="/projects")
@@ -20,19 +20,22 @@ async def projects_list(request: Request):
     """List all projects with progress bars and scores."""
     all_projects = list_projects()
 
-    project_data = []
+    # JSON-serializable data for Alpine.js client-side search/sort/filter
+    projects_json = []
     for p in all_projects:
-        project_data.append({
-            "project": p,
+        projects_json.append({
+            "id": p.id,
+            "name": p.name,
+            "status": p.status,
+            "current_phase": p.current_phase,
             "progress": phase_progress(p.current_phase, p.status),
-            "phase_index": PHASES.index(p.current_phase) if p.current_phase in PHASES else 0,
+            "quality_score": p.quality_score,
+            "created_at": p.created_at or "",
         })
 
     return templates.TemplateResponse("projects.html", {
         "request": request,
-        "projects": project_data,
-        "phases": PHASES,
-        "total_phases": len(PHASES) - 1,
+        "projects_json": json.dumps(projects_json),
     })
 
 
@@ -64,7 +67,6 @@ async def project_detail(request: Request, project_id: str):
     artifact_files = [
         ("build_meta", "build_meta.json"),
         ("review", "review.json"),
-        ("quality_gates", "quality_gates.json"),
         ("monetization", "monetization.json"),
         ("app_store_prep", "app_store_prep.json"),
         ("promo_video", "promo_video.json"),
@@ -110,6 +112,26 @@ async def project_detail(request: Request, project_id: str):
         "screenshot_files": screenshot_files,
         "phases": PHASES,
     })
+
+
+@router.post("/{project_id}/reset-to-build")
+async def reset_to_build(project_id: str):
+    """Reset a stuck/failed project back to build phase for Kai to retry."""
+    project = load_project(project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    if project.status not in ("needs_human_review", "failed"):
+        raise HTTPException(status_code=400, detail="Can only reset projects in needs_human_review or failed status")
+
+    project.current_phase = "build"
+    project.status = "active"
+    project.quality_attempts = 0
+    project.flagged_for_human = False
+    save_project(project)
+    append_log(project_id, "build", "Human reset project back to build phase", level="info")
+
+    return RedirectResponse(url=f"/projects/{project_id}", status_code=303)
 
 
 @router.get("/api/{project_id}")

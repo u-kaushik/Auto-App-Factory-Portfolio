@@ -5,10 +5,10 @@ from orchestrator.project_manager import PHASES
 
 # --- Constants ---
 
-BUILDING_PHASES = frozenset({
-    "research", "ideation", "build", "review", "quality_gates",
-    "monetization", "app_store_prep", "promo_video", "marketing",
-})
+BUILDING_PHASES = frozenset(
+    ["research", "ideation", "build", "review",
+     "monetization", "app_store_prep", "promo_video", "marketing"]
+)
 
 COLOR_PALETTE = [
     "bg-blue-500", "bg-green-500", "bg-orange-500", "bg-purple-500",
@@ -21,8 +21,7 @@ PHASE_LABELS = {
     "ideation": "Archie validating",
     "build": "Kai building",
     "review": "Iris reviewing",
-    "quality_gates": "Iris checking quality",
-    "monetization": "Archie pricing",
+    "monetization": "Penny pricing",
     "app_store_prep": "Echo writing listing",
     "promo_video": "Luna creating video",
     "marketing": "Echo marketing",
@@ -38,10 +37,10 @@ def phase_progress(current_phase: str, status: str = "active") -> int:
     if current_phase == "completed" or status == "completed":
         return 100
     if status == "needs_human_review":
-        # Show progress up to quality_gates (where review happens)
+        # Show progress up to review (where RALP decision happens)
         total = len(PHASES) - 1
         try:
-            idx = PHASES.index("quality_gates")
+            idx = PHASES.index("review")
             return int((idx / total) * 100)
         except ValueError:
             return 50
@@ -70,9 +69,10 @@ def last_phase_status(project) -> str:
     last = project.phase_history[-1]
     agent = phase_agent(last.phase)
     agent_name = agent["name"] if agent else "Agent"
+    phase_text = prettify(last.phase).lower()
     if last.completed_at:
-        return f"{agent_name} finished {last.phase.replace('_', ' ')}"
-    return f"{agent_name} working on {last.phase.replace('_', ' ')}"
+        return f"{agent_name} finished {phase_text}"
+    return f"{agent_name} working on {phase_text}"
 
 
 def project_color(name: str) -> str:
@@ -98,3 +98,32 @@ def progress_color(progress: int) -> str:
     if progress >= 25:
         return "bg-orange-400"
     return "bg-gray-400"
+
+
+def prettify(text: str) -> str:
+    """Convert snake_case or dash-separated text to Title Case.
+
+    Only applies title-case to short code-style labels (containing _ or -).
+    Leaves longer natural-language text unchanged aside from replacing
+    underscores and dashes with spaces.
+
+    E.g. 'freemium_with_premium' -> 'Freemium With Premium'
+         'premium-limit' -> 'Premium Limit'
+         'A full sentence stays as-is.' -> 'A full sentence stays as-is.'
+    """
+    if not text:
+        return text
+    has_separators = "_" in text or (
+        "-" in text and " " not in text  # dash in a code label, not prose
+    )
+    if has_separators:
+        return text.replace("_", " ").replace("-", " ").title()
+    return text
+
+
+STATUS_LABELS = {
+    "active": "Active",
+    "completed": "Shipped",
+    "needs_human_review": "Needs Review",
+    "failed": "Failed",
+}

@@ -1,8 +1,8 @@
-"""Phase 4: Review agent (Iris) - Independent code review using Codex 5.3.
+"""Phase 4: Unified review agent (Iris) — single-pass code review + RALP decision.
 
-Uses a DIFFERENT model than the builder to avoid self-review bias.
-Doobie: 'If you get the model who wrote the code to also review it,
-it'll have a bias and cut corners.'
+Replaces the old separate review + quality_gates phases.
+Uses Codex (independent from Opus builder) for bias removal.
+Makes PASS/FAIL decision directly: zero blocking issues = PASS.
 """
 
 import json
@@ -12,6 +12,7 @@ import re
 from agents.base import AgentResult, BaseAgent
 from config.settings import settings
 from orchestrator.dispatcher import register_agent
+from orchestrator.project_manager import fail_quality_gate
 from orchestrator.session import load_prompt_template, run_api_session
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 class ReviewerAgent(BaseAgent):
     phase_name = "review"
-    model = settings.review_model  # Codex 5.3 (independent from Opus builder)
+    model = settings.review_model  # Codex — independent from Opus builder for bias removal
 
     def _collect_code_files(self) -> str:
         """Read all Swift files from the app directory into a single string."""
@@ -36,7 +37,7 @@ class ReviewerAgent(BaseAgent):
         return "\n\n".join(parts)
 
     async def execute(self) -> AgentResult:
-        self.log("Iris starting independent code review")
+        self.log("Iris starting unified code review")
 
         # Load one-pager for feature cross-reference
         op_path = settings.outputs_dir / self.project.id / "one_pager.json"
@@ -45,6 +46,8 @@ class ReviewerAgent(BaseAgent):
 
         with open(op_path) as f:
             one_pager = json.load(f)
+
+        app_name = one_pager.get("app_name", self.project.name)
 
         # Collect all code files
         code_files = self._collect_code_files()
@@ -62,7 +65,7 @@ class ReviewerAgent(BaseAgent):
             .replace("{code_files}", code_files)
         )
 
-        self.log(f"Reviewing code with {self.model} (independent from builder)")
+        self.log(f"Reviewing code with {self.model}")
 
         try:
             response = await run_api_session(
@@ -77,56 +80,127 @@ class ReviewerAgent(BaseAgent):
         self.log_cost("Iris review")
 
         # Parse review response
-        review_data = None
-        try:
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0].strip()
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0].strip()
-
-            review_data = json.loads(json_str)
-        except (json.JSONDecodeError, IndexError):
-            # Try regex extraction for JSON buried in markdown/text
-            json_match = re.search(r'\{[\s\S]*"overall_score"[\s\S]*\}', response)
-            if json_match:
-                try:
-                    review_data = json.loads(json_match.group())
-                except json.JSONDecodeError:
-                    pass
-
-        if review_data is None:
-            self.log("Failed to parse review response as JSON — flagging for retry", "warning")
-            review_data = {
-                "raw_response": response[:2000],
-                "overall_score": None,
-                "pass": False,
-                "parse_failed": True,
-                "issues": ["Review AI returned unparseable response — needs retry"],
-                "critical_issues": ["Review parse failure — code not actually reviewed"],
-            }
+        review_data = self._parse_response(response)
 
         # Save review output
         output_path = settings.outputs_dir / self.project.id / "review.json"
         with open(output_path, "w") as f:
             json.dump(review_data, f, indent=2)
 
-        score = review_data.get("overall_score", 0)
-        critical = review_data.get("critical_issues", [])
+        # If parse failed, force retry
+        if review_data.get("parse_failed"):
+            self.log("Failed to parse review response — forcing retry", "warning")
+            reasons = ["Review AI returned unparseable response — needs rebuild"]
+            next_phase = fail_quality_gate(self.project.id, 0, reasons)
+            return AgentResult(success=True, next_phase=next_phase, artifacts=[str(output_path)])
+
+        # RALP decision
+        verdict = review_data.get("verdict", "FAIL")
+        blocking = review_data.get("blocking_issues", [])
         missing = review_data.get("missing_features", [])
 
         self.log(
-            f"Review complete: {score}/10 | "
-            f"{len(critical)} critical issues | "
+            f"Review complete: {verdict} | "
+            f"{len(blocking)} blocking issues | "
             f"{len(missing)} missing features"
         )
 
-        # Always advance to quality gates - they make the pass/fail decision
-        return AgentResult(
-            success=True,
-            next_phase="quality_gates",
-            artifacts=[str(output_path)],
-        )
+        # Double-check: don't trust a PASS verdict if there are actually blocking issues
+        if verdict == "PASS" and (blocking or missing):
+            self.log("Verdict says PASS but issues exist — overriding to FAIL", "warning")
+            verdict = "FAIL"
+            review_data["verdict"] = "FAIL"
+            review_data["verdict_overridden"] = True
+            with open(output_path, "w") as f:
+                json.dump(review_data, f, indent=2)
+
+        if verdict == "PASS":
+            self.log("PASS — advancing to monetization")
+
+            # Push quality-approved code to GitHub
+            try:
+                from orchestrator.github_sync import push_to_github
+                repo_url = push_to_github(self.project.id, app_name)
+                if repo_url:
+                    self.log(f"Code pushed to GitHub: {repo_url}")
+                    self.project.assets["github_repo"] = repo_url
+                    self.save_state()
+            except Exception as e:
+                self.log(f"GitHub push failed (non-blocking): {e}", "warning")
+
+            return AgentResult(
+                success=True,
+                next_phase="monetization",
+                artifacts=[str(output_path)],
+            )
+        else:
+            # FAIL — use RALP retry logic
+            reasons = [i.get("issue", str(i)) for i in blocking]
+            reasons += [f"Missing feature: {f}" for f in missing]
+
+            attempt = self.project.quality_attempts + 1
+            max_attempts = settings.quality_gate_max_attempts
+            self.log(
+                f"FAIL — {len(blocking)} blocking + {len(missing)} missing. "
+                f"Attempt {attempt}/{max_attempts}",
+                "warning",
+            )
+
+            next_phase = fail_quality_gate(self.project.id, 0, reasons)
+
+            if next_phase == "needs_human_review":
+                self.log(
+                    f"ESCALATE — {max_attempts} failed attempts. Flagging for human review.",
+                    "warning",
+                )
+            else:
+                self.log("RETRY — sending back to builder with structured feedback")
+
+            return AgentResult(
+                success=True,
+                next_phase=next_phase,
+                artifacts=[str(output_path)],
+            )
+
+    def _parse_response(self, response: str) -> dict:
+        """Parse the review JSON response with multiple fallback strategies."""
+        # Strategy 1: Direct JSON parse
+        try:
+            return json.loads(response.strip())
+        except json.JSONDecodeError:
+            pass
+
+        # Strategy 2: Extract from markdown code block
+        try:
+            if "```json" in response:
+                json_str = response.split("```json")[1].split("```")[0].strip()
+                return json.loads(json_str)
+            elif "```" in response:
+                json_str = response.split("```")[1].split("```")[0].strip()
+                return json.loads(json_str)
+        except (json.JSONDecodeError, IndexError):
+            pass
+
+        # Strategy 3: Regex extraction for JSON with verdict key
+        json_match = re.search(r'\{[\s\S]*"verdict"[\s\S]*\}', response)
+        if json_match:
+            try:
+                return json.loads(json_match.group())
+            except json.JSONDecodeError:
+                pass
+
+        # All strategies failed
+        return {
+            "raw_response": response[:2000],
+            "verdict": "FAIL",
+            "parse_failed": True,
+            "blocking_issues": [{"file": "N/A", "category": "parse_failure",
+                                 "issue": "Review AI returned unparseable response",
+                                 "fix": "Rebuild and re-review"}],
+            "warnings": [],
+            "missing_features": [],
+            "summary": "Could not parse review response.",
+        }
 
 
 register_agent("review", ReviewerAgent)
