@@ -128,13 +128,14 @@ class QualityGatesAgent(BaseAgent):
         # Sanity check: cross-reference review score to prevent rubber-stamping
         review_score = review_data.get("overall_score")
         if review_score is not None and isinstance(review_score, (int, float)):
-            if review_score < 5 and score >= threshold:
+            if review_score < 7 and score >= threshold:
+                capped = min(score, review_score + 1)
                 self.log(
                     f"SANITY CHECK: Review scored {review_score}/10 but QG scored {score}/10. "
-                    f"Capping QG score to {review_score + 2}.",
+                    f"Capping QG score to {capped}.",
                     "warning",
                 )
-                score = min(score, review_score + 2)
+                score = capped
                 qg_data["total_score"] = score
                 qg_data["sanity_capped"] = True
             # Also flag if review had parse failures
