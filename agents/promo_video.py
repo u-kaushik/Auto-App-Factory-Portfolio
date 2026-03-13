@@ -108,6 +108,8 @@ class PromoVideoAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"Promo video API call failed: {e}")
 
+        self.log_cost("Luna promo video")
+
         # Parse response
         video_data = self.parse_ai_json(response, expected_key="scenes")
 

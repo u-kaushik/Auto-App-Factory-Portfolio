@@ -51,6 +51,8 @@ class FinanceAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"Monetization API call failed: {e}")
 
+        self.log_cost("Penny monetization")
+
         # Parse response
         monetization_data = self.parse_ai_json(response, expected_key="strategy")
         if monetization_data.get("_parse_failed"):

@@ -178,6 +178,10 @@ class BuilderAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"CLI session failed: {e}")
 
+        # CLI sessions don't return granular token counts — log output size as proxy
+        output_len = len(result.get("output", ""))
+        self.log(f"Kai build CLI done (~{output_len:,} chars output, model={self.model})")
+
         if not result["success"]:
             self.log(f"Build failed: {result.get('error', 'unknown')}", "error")
             return AgentResult(

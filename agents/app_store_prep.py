@@ -66,6 +66,8 @@ class AppStorePrepAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"App store prep API call failed: {e}")
 
+        self.log_cost("Echo app store prep")
+
         # Parse response
         prep_data = self.parse_ai_json(response, expected_key="listing")
 

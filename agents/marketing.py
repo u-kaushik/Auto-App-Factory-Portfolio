@@ -63,6 +63,8 @@ class MarketingAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"Marketing API call failed: {e}")
 
+        self.log_cost("Echo marketing")
+
         # Parse response
         marketing_data = self.parse_ai_json(response, expected_key="launch_plan")
 

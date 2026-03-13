@@ -55,6 +55,23 @@ class BaseAgent(ABC):
             f"[{self.project_id}] [{self.phase_name}] {message}"
         )
 
+    def log_cost(self, label: str = "API call") -> None:
+        """Log token usage and cost from the most recent API call."""
+        from orchestrator.session import get_last_usage
+        usage = get_last_usage()
+        if usage.input_tokens > 0 or usage.output_tokens > 0:
+            msg = (
+                f"{label} [{usage.model}]: "
+                f"{usage.input_tokens:,}in + {usage.output_tokens:,}out = ${usage.cost_usd:.4f}"
+            )
+            append_log(
+                self.project_id, self.phase_name, msg, "info",
+                cost_usd=usage.cost_usd,
+                tokens_in=usage.input_tokens,
+                tokens_out=usage.output_tokens,
+            )
+            logger.info(f"[{self.project_id}] [{self.phase_name}] {msg}")
+
     async def run_with_heartbeat(
         self,
         coro: Awaitable[T],

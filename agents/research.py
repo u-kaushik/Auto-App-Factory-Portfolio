@@ -50,6 +50,7 @@ class ResearchAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"API call failed: {e}")
 
+        self.log_cost("Sola research")
         self.log("Response received — parsing research data...")
 
         # Parse the JSON response

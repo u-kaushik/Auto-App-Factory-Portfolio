@@ -6,6 +6,7 @@ import logging
 import os
 import shutil
 import subprocess
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
@@ -15,6 +16,44 @@ import openai
 from config.settings import settings
 
 logger = logging.getLogger(__name__)
+
+
+# --- Token / cost tracking ---
+
+# Approximate $/1M token pricing (input, output) — update as prices change
+MODEL_PRICING: dict[str, tuple[float, float]] = {
+    "claude-opus-4-6":    (15.0, 75.0),
+    "claude-sonnet-4-6":  (3.0,  15.0),
+    "claude-haiku-4-5":   (0.80,  4.0),
+    "gpt-5.3-codex":      (2.0,   8.0),   # estimate
+    "gemini-2.0-flash":   (0.10,  0.40),
+}
+
+
+@dataclass
+class TokenUsage:
+    """Token usage from a single API call."""
+    model: str = ""
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_usd: float = 0.0
+
+    def estimate_cost(self) -> float:
+        pricing = MODEL_PRICING.get(self.model, (5.0, 15.0))  # default mid-range
+        self.cost_usd = (
+            self.input_tokens * pricing[0] / 1_000_000
+            + self.output_tokens * pricing[1] / 1_000_000
+        )
+        return self.cost_usd
+
+
+# Last usage from the most recent API call (agents read this after each call)
+_last_usage: TokenUsage = TokenUsage()
+
+
+def get_last_usage() -> TokenUsage:
+    """Return token usage from the most recent API call."""
+    return _last_usage
 
 # Common locations where Claude Code CLI is installed
 _CLAUDE_SEARCH_PATHS = [
@@ -81,6 +120,7 @@ async def run_api_session(
         return result["output"]
 
     # Anthropic API path
+    global _last_usage
     client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
     messages = [{"role": "user", "content": prompt}]
     kwargs = {"model": model, "max_tokens": max_tokens, "messages": messages}
@@ -89,6 +129,14 @@ async def run_api_session(
 
     try:
         response = await asyncio.wait_for(client.messages.create(**kwargs), timeout=timeout)
+        usage = TokenUsage(
+            model=model,
+            input_tokens=getattr(response.usage, "input_tokens", 0),
+            output_tokens=getattr(response.usage, "output_tokens", 0),
+        )
+        usage.estimate_cost()
+        _last_usage = usage
+        logger.info(f"Anthropic [{model}] tokens: {usage.input_tokens}in/{usage.output_tokens}out = ${usage.cost_usd:.4f}")
         return "\n".join(b.text for b in response.content if b.type == "text")
     except asyncio.TimeoutError:
         logger.error(f"Anthropic API session timed out after {timeout}s")
@@ -106,6 +154,7 @@ async def _run_openai_session(
     timeout: Optional[int],
 ) -> str:
     """Call the OpenAI API (used for Iris / codex review model)."""
+    global _last_usage
     client = openai.AsyncOpenAI(api_key=settings.openai_api_key)
 
     # Codex models use the Responses API, not Chat Completions
@@ -121,6 +170,16 @@ async def _run_openai_session(
                 ),
                 timeout=timeout,
             )
+            # Codex Responses API usage
+            u = getattr(response, "usage", None)
+            usage = TokenUsage(
+                model=model,
+                input_tokens=getattr(u, "input_tokens", 0) if u else 0,
+                output_tokens=getattr(u, "output_tokens", 0) if u else 0,
+            )
+            usage.estimate_cost()
+            _last_usage = usage
+            logger.info(f"OpenAI [{model}] tokens: {usage.input_tokens}in/{usage.output_tokens}out = ${usage.cost_usd:.4f}")
             return response.output_text or ""
         else:
             messages = []
@@ -135,6 +194,16 @@ async def _run_openai_session(
                 ),
                 timeout=timeout,
             )
+            # Chat Completions usage
+            u = response.usage
+            usage = TokenUsage(
+                model=model,
+                input_tokens=u.prompt_tokens if u else 0,
+                output_tokens=u.completion_tokens if u else 0,
+            )
+            usage.estimate_cost()
+            _last_usage = usage
+            logger.info(f"OpenAI [{model}] tokens: {usage.input_tokens}in/{usage.output_tokens}out = ${usage.cost_usd:.4f}")
             return response.choices[0].message.content or ""
     except asyncio.TimeoutError:
         logger.error(f"OpenAI session timed out after {timeout}s")

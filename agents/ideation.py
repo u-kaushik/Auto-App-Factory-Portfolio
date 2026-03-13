@@ -53,6 +53,8 @@ class IdeationAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"API call failed: {e}")
 
+        self.log_cost("Archie ideation")
+
         # Parse the validation response
         validation_data = self.parse_ai_json(response, expected_key="validated")
         if validation_data.get("_parse_failed"):

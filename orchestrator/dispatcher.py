@@ -138,11 +138,31 @@ async def auto_discover_ideas() -> None:
     log_activity("system", "research", "info", f"Sola found {added} opportunities — promoting to pipeline")
 
 
+def is_paused() -> bool:
+    """Check if the orchestrator is paused via flag file."""
+    return (settings.data_dir / "paused").exists()
+
+
+def set_paused(paused: bool) -> None:
+    """Set or clear the orchestrator pause flag."""
+    flag = settings.data_dir / "paused"
+    if paused:
+        flag.write_text("paused")
+        logger.info("Orchestrator PAUSED — no agents will dispatch until resumed")
+    else:
+        flag.unlink(missing_ok=True)
+        logger.info("Orchestrator RESUMED")
+
+
 async def dispatch_all() -> list[tuple[str, Optional[AgentResult]]]:
     """Main dispatch loop: process all active projects and promote from queue.
 
     Returns list of (project_id, result) tuples.
     """
+    if is_paused():
+        logger.info("Orchestrator is PAUSED — skipping dispatch")
+        return []
+
     _load_all_agents()
 
     # Auto-discover ideas if queue is empty and we have capacity
@@ -189,9 +209,21 @@ async def dispatch_all() -> list[tuple[str, Optional[AgentResult]]]:
 def log_activity(project_id: str, phase: str, event: str, message: str) -> None:
     """Append a structured log line to the global activity log."""
     settings.data_dir.mkdir(parents=True, exist_ok=True)
+
+    # Resolve project name for display
+    project_name = project_id
+    if project_id not in ("system", ""):
+        try:
+            p = load_project(project_id)
+            if p:
+                project_name = p.name
+        except Exception:
+            pass
+
     entry = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "project_id": project_id,
+        "project_name": project_name,
         "phase": phase,
         "event": event,
         "message": message,

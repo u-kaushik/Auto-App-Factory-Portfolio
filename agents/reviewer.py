@@ -74,6 +74,8 @@ class ReviewerAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"Review API call failed: {e}")
 
+        self.log_cost("Iris review")
+
         # Parse review response
         review_data = None
         try:

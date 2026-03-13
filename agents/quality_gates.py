@@ -86,6 +86,8 @@ class QualityGatesAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"Quality gates API call failed: {e}")
 
+        self.log_cost("Iris quality gates")
+
         # Parse response
         qg_data = None
         try:

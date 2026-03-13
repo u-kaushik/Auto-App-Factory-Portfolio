@@ -20,9 +20,10 @@
                 'text-gray-700': entry.event !== 'error' && entry.event !== 'warning' && entry.level !== 'error' && entry.level !== 'warning'
             }">
                 <span class="text-gray-400 shrink-0" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
-                <span class="text-blue-500 shrink-0 font-semibold" x-text="'[' + (entry.project_id || '').substring(0, 12) + ']'"></span>
-                <span class="text-gray-500 shrink-0" x-text="entry.phase || ''"></span>
+                <span class="text-blue-500 shrink-0 font-semibold" x-text="'[' + (entry.project_name || entry.project_id || '').substring(0, 20) + ']'"></span>
+                <span class="text-purple-500 shrink-0" x-text="entry.phase || ''"></span>
                 <span x-text="entry.message || JSON.stringify(entry)"></span>
+                <span x-show="entry.cost_usd" class="text-emerald-600 shrink-0 ml-auto" x-text="entry.cost_usd ? '$' + entry.cost_usd.toFixed(4) : ''"></span>
             </div>
         </template>
         <div x-show="entries.length === 0" class="text-gray-400 text-center py-12 text-sm">

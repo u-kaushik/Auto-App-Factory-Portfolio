@@ -202,3 +202,23 @@ async def orchestrator_stop():
         pass
     _PID_FILE.unlink(missing_ok=True)
     return {"ok": True}
+
+
+@router.get("/api/orchestrator/paused")
+async def orchestrator_paused():
+    from orchestrator.dispatcher import is_paused
+    return {"paused": is_paused()}
+
+
+@router.post("/api/orchestrator/pause")
+async def orchestrator_pause():
+    from orchestrator.dispatcher import set_paused
+    set_paused(True)
+    return {"ok": True, "paused": True}
+
+
+@router.post("/api/orchestrator/resume")
+async def orchestrator_resume():
+    from orchestrator.dispatcher import set_paused
+    set_paused(False)
+    return {"ok": True, "paused": False}
