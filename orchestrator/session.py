@@ -107,21 +107,35 @@ async def _run_openai_session(
 ) -> str:
     """Call the OpenAI API (used for Iris / codex review model)."""
     client = openai.AsyncOpenAI(api_key=settings.openai_api_key)
-    messages = []
-    if system_prompt:
-        messages.append({"role": "system", "content": system_prompt})
-    messages.append({"role": "user", "content": prompt})
+
+    # Codex models use the Responses API, not Chat Completions
+    is_codex = "codex" in model.lower()
 
     try:
-        response = await asyncio.wait_for(
-            client.chat.completions.create(
-                model=model,
-                messages=messages,
-                max_completion_tokens=max_tokens,
-            ),
-            timeout=timeout,
-        )
-        return response.choices[0].message.content or ""
+        if is_codex:
+            full_prompt = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
+            response = await asyncio.wait_for(
+                client.responses.create(
+                    model=model,
+                    input=full_prompt,
+                ),
+                timeout=timeout,
+            )
+            return response.output_text or ""
+        else:
+            messages = []
+            if system_prompt:
+                messages.append({"role": "system", "content": system_prompt})
+            messages.append({"role": "user", "content": prompt})
+            response = await asyncio.wait_for(
+                client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    max_completion_tokens=max_tokens,
+                ),
+                timeout=timeout,
+            )
+            return response.choices[0].message.content or ""
     except asyncio.TimeoutError:
         logger.error(f"OpenAI session timed out after {timeout}s")
         raise

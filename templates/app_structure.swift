@@ -44,7 +44,7 @@
 // │       └── Components.swift    <- Reusable UI components
 // │
 // ├── Services/
-// │   ├── GeminiAIService.swift   <- AI features (from template)
+// │   ├── {AI}Service.swift       <- AI features (from template, backend per one-pager)
 // │   └── StoreManager.swift      <- StoreKit payments (from template)
 // │
 // ├── Onboarding/

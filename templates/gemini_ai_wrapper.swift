@@ -14,10 +14,8 @@ actor GeminiAIService {
     private let baseURL = "https://generativelanguage.googleapis.com/v1beta"
 
     init(apiKey: String = "", model: String = "gemini-2.0-flash") {
-        // API key injected at build time or from config
-        self.apiKey = apiKey.isEmpty
-            ? (Bundle.main.infoDictionary?["GEMINI_API_KEY"] as? String ?? "")
-            : apiKey
+        // API key read from Config.swift — developer must set before App Store submission
+        self.apiKey = apiKey.isEmpty ? AppConfig.aiAPIKey : apiKey
         self.model = model
     }
 

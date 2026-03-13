@@ -26,15 +26,16 @@ Create these files in order:
 2. `ContentView.swift` - Main navigation (TabView or NavigationStack)
 3. `Models/` - All data models
 4. `Views/` - One file per screen, organized in folders
-5. `Services/GeminiAIService.swift` - Copy from the Gemini Flash template below for any AI features
+5. `Services/{ai_service_filename}` - Copy from the AI service template below (if app uses AI features)
 6. `Services/StoreManager.swift` - Copy from the StoreKit template below for payments
 7. `Onboarding/OnboardingView.swift` - 3-5 onboarding screens
+8. `Config.swift` - API configuration (developer fills in keys before App Store submission)
 
 ### StoreKit Template (use this exactly for payments)
 {storekit_template}
 
-### Gemini AI Template (use this for any AI-powered features)
-{gemini_template}
+### AI Service Template (use this for any AI-powered features)
+{ai_service_template}
 
 ### Onboarding Template (use this for onboarding flow)
 {onboarding_template}
@@ -55,8 +56,20 @@ Create these files in order:
 - Show PaywallView when users hit the limit
 
 ### AI Features
-- If the app needs AI capabilities, use the Gemini Flash wrapper
+- If the app needs AI capabilities, use the AI service wrapper provided in the template above
+- The one-pager's technical requirements specify which AI backend to use — follow it exactly
 - Keep AI calls efficient - cache results where possible
 - Always show loading states during AI operations
+- API keys are read from Config.swift — include a placeholder the developer fills in
+
+### API Configuration
+Create a `Config.swift` file with API key placeholders for the services the app uses:
+```swift
+enum AppConfig {
+    // Developer: replace with your actual API key before App Store submission
+    static let aiAPIKey = "YOUR_API_KEY_HERE"
+}
+```
+Only include keys for services the app actually uses.
 
 Write every file completely. Do not use placeholder comments like "// TODO" or "// implement later".

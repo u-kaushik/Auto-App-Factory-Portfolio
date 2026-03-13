@@ -20,7 +20,7 @@ class BuilderAgent(BaseAgent):
         """Load Swift code templates that get injected into the build prompt."""
         templates = {}
         template_dir = settings.templates_dir
-        for name in ("storekit_paywall", "onboarding", "gemini_ai_wrapper"):
+        for name in ("storekit_paywall", "onboarding", "gemini_ai_wrapper", "claude_ai_wrapper"):
             path = template_dir / f"{name}.swift"
             if path.exists():
                 templates[name] = path.read_text()
@@ -28,6 +28,28 @@ class BuilderAgent(BaseAgent):
                 templates[name] = f"// Template {name} not found"
                 self.log(f"Template not found: {path}", "warning")
         return templates
+
+    def _detect_ai_backend(self, one_pager: dict) -> str:
+        """Detect which AI backend the one-pager specifies from its apis and features."""
+        apis = one_pager.get("technical_requirements", {}).get("apis", [])
+        apis_text = " ".join(str(a) for a in apis).lower()
+
+        if "claude" in apis_text or "anthropic" in apis_text:
+            return "claude"
+        elif "gemini" in apis_text or "google ai" in apis_text:
+            return "gemini"
+        elif "openai" in apis_text or "gpt" in apis_text:
+            return "openai"
+
+        # Also check feature descriptions for AI mentions
+        for feature in one_pager.get("core_features", []):
+            desc = str(feature.get("description", "")).lower()
+            if "claude" in desc or "anthropic" in desc:
+                return "claude"
+            if "gemini" in desc:
+                return "gemini"
+
+        return "none"
 
     def _gather_feedback(self) -> str:
         """Collect structured feedback from previous review/quality gate failures.
@@ -77,7 +99,9 @@ class BuilderAgent(BaseAgent):
         if fix_items:
             feedback_parts.insert(0,
                 "THIS IS A RETRY BUILD. You MUST fix every issue listed below. "
-                "Do NOT regenerate from scratch — modify the existing code files."
+                "Do NOT regenerate from scratch — modify the existing code files.\n"
+                "IMPORTANT: The existing Swift files in this directory are from your previous build. "
+                "Read them first with the Read tool, then edit only the parts that need fixing."
             )
             feedback_parts.append("\n## MUST FIX — Numbered issues to resolve:")
             for i, issue in enumerate(fix_items, 1):
@@ -106,6 +130,20 @@ class BuilderAgent(BaseAgent):
         # Load templates
         templates = self._load_templates()
 
+        # Detect AI backend from one-pager
+        ai_backend = self._detect_ai_backend(one_pager)
+        if ai_backend == "claude":
+            ai_template = templates.get("claude_ai_wrapper", "// Claude AI template not found")
+            ai_filename = "ClaudeAIService.swift"
+        elif ai_backend == "gemini":
+            ai_template = templates.get("gemini_ai_wrapper", "// Gemini AI template not found")
+            ai_filename = "GeminiAIService.swift"
+        else:
+            ai_template = "// No AI service needed for this app"
+            ai_filename = ""
+
+        self.log(f"AI backend detected: {ai_backend} -> {ai_filename or 'none'}")
+
         # Build the prompt
         template = load_prompt_template("build")
         if not template:
@@ -118,7 +156,8 @@ class BuilderAgent(BaseAgent):
             .replace("{feedback}", self._gather_feedback())
             .replace("{monetization_strategy}", one_pager.get("monetization_strategy", "free_trial_7day"))
             .replace("{storekit_template}", templates.get("storekit_paywall", ""))
-            .replace("{gemini_template}", templates.get("gemini_ai_wrapper", ""))
+            .replace("{ai_service_template}", ai_template)
+            .replace("{ai_service_filename}", ai_filename)
             .replace("{onboarding_template}", templates.get("onboarding", ""))
         )
 
