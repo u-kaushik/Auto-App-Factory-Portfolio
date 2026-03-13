@@ -31,7 +31,7 @@ services:
     volumes:
       - ./state:/app/state
       - ./outputs:/app/outputs
-      - /home/utkarsh/.claude:/root/.claude:ro
+      - /home/utkarsh/.claude:/home/appuser/.claude:ro
       - /usr/bin/claude:/usr/bin/claude:ro
     env_file:
       - .env

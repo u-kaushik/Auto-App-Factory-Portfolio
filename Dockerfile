@@ -2,13 +2,19 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-COPY pyproject.toml .
-RUN pip install --no-cache-dir .
-
+# Copy everything first so pip install . can read pyproject.toml + source
 COPY . .
 
-# Create runtime directories
-RUN mkdir -p state/projects state/locks outputs
+RUN pip install --no-cache-dir .
+
+# Create non-root user (Claude CLI refuses --dangerously-skip-permissions as root)
+RUN groupadd -r appuser && useradd -r -g appuser -d /home/appuser -m appuser
+
+# Create runtime directories with correct ownership
+RUN mkdir -p state/projects state/locks outputs && \
+    chown -R appuser:appuser state outputs /home/appuser
+
+USER appuser
 
 EXPOSE 8000
 
