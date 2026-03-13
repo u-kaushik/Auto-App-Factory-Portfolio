@@ -1,7 +1,9 @@
 """Abstract base class for all sub-agents and the AgentResult dataclass."""
 
 import asyncio
+import json
 import logging
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Awaitable, Optional, TypeVar
@@ -76,6 +78,53 @@ class BaseAgent(ABC):
                 await heartbeat
             except asyncio.CancelledError:
                 pass
+
+    def parse_ai_json(self, response: str, expected_key: Optional[str] = None) -> dict:
+        """Parse a JSON response from an AI model with robust fallbacks.
+
+        Tries in order:
+        1. Code fence extraction (```json ... ```)
+        2. Direct JSON parse
+        3. Regex extraction for largest JSON object
+        Returns a dict. If all parsing fails, returns a dict with
+        `_parse_failed: True` and `raw_response` (truncated).
+        """
+        # Try code fence extraction first
+        json_str = response
+        try:
+            if "```json" in response:
+                json_str = response.split("```json")[1].split("```")[0].strip()
+            elif "```" in response:
+                json_str = response.split("```")[1].split("```")[0].strip()
+            return json.loads(json_str)
+        except (json.JSONDecodeError, IndexError):
+            pass
+
+        # Try regex extraction for JSON object
+        if expected_key:
+            pattern = r'\{[\s\S]*"' + re.escape(expected_key) + r'"[\s\S]*\}'
+            match = re.search(pattern, response)
+            if match:
+                try:
+                    return json.loads(match.group())
+                except json.JSONDecodeError:
+                    pass
+
+        # Last resort: find outermost braces
+        start = response.find("{")
+        end = response.rfind("}")
+        if start != -1 and end > start:
+            try:
+                return json.loads(response[start:end + 1])
+            except json.JSONDecodeError:
+                pass
+
+        # All parsing failed
+        self.log(f"Failed to parse AI response as JSON ({len(response)} chars)", "warning")
+        return {
+            "_parse_failed": True,
+            "raw_response": response[:2000],
+        }
 
     @abstractmethod
     async def execute(self) -> AgentResult:

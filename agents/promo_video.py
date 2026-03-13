@@ -109,17 +109,7 @@ class PromoVideoAgent(BaseAgent):
             return AgentResult(success=False, error=f"Promo video API call failed: {e}")
 
         # Parse response
-        try:
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0].strip()
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0].strip()
-
-            video_data = json.loads(json_str)
-        except (json.JSONDecodeError, IndexError):
-            self.log("Failed to parse video config response", "warning")
-            video_data = {"raw_response": response}
+        video_data = self.parse_ai_json(response, expected_key="scenes")
 
         # Save output
         output_path = settings.outputs_dir / self.project.id / "promo_video.json"

@@ -214,6 +214,164 @@
 </div>
 {% endif %}
 
+<!-- Phase Artifacts -->
+{% if artifacts %}
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
+    <h2 class="text-base font-semibold text-gray-900 mb-4">Phase Artifacts</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        {% if swift_file_count > 0 %}
+        <div class="border border-gray-100 rounded-lg p-3">
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Build Output</h4>
+            <p class="text-lg font-bold text-gray-900">{{ swift_file_count }} Swift files</p>
+            {% if artifacts.build_meta %}
+            <p class="text-xs text-gray-400 mt-1">
+                App: {{ artifacts.build_meta.app_name or "?" }} | Attempt #{{ artifacts.build_meta.attempt or "?" }}
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if artifacts.review %}
+        <div class="border border-gray-100 rounded-lg p-3">
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Code Review</h4>
+            {% if artifacts.review.parse_failed %}
+            <p class="text-sm font-medium text-red-600">Parse Failed</p>
+            {% else %}
+            <p class="text-lg font-bold {% if artifacts.review.overall_score and artifacts.review.overall_score >= 7 %}text-green-600{% elif artifacts.review.overall_score and artifacts.review.overall_score >= 4 %}text-yellow-600{% else %}text-red-600{% endif %}">
+                {{ artifacts.review.overall_score or "?" }}/10
+            </p>
+            {% endif %}
+            {% if artifacts.review.critical_issues %}
+            <p class="text-xs text-red-500 mt-1">{{ artifacts.review.critical_issues | length }} critical issue{{ "s" if artifacts.review.critical_issues | length != 1 }}</p>
+            {% endif %}
+            {% if artifacts.review.missing_features %}
+            <p class="text-xs text-yellow-500">{{ artifacts.review.missing_features | length }} missing feature{{ "s" if artifacts.review.missing_features | length != 1 }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if artifacts.quality_gates %}
+        <div class="border border-gray-100 rounded-lg p-3">
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Quality Gates</h4>
+            {% if artifacts.quality_gates.parse_failed %}
+            <p class="text-sm font-medium text-red-600">Parse Failed</p>
+            {% else %}
+            <p class="text-lg font-bold {% if artifacts.quality_gates.total_score and artifacts.quality_gates.total_score >= 8 %}text-green-600{% elif artifacts.quality_gates.total_score and artifacts.quality_gates.total_score >= 5 %}text-yellow-600{% else %}text-red-600{% endif %}">
+                {{ artifacts.quality_gates.total_score or "?" }}/10
+            </p>
+            {% endif %}
+            {% if artifacts.quality_gates.sanity_capped %}
+            <p class="text-xs text-orange-500 mt-1">Score was sanity-capped</p>
+            {% endif %}
+            {% if artifacts.quality_gates.blocking_issues %}
+            <p class="text-xs text-red-500 mt-1">{{ artifacts.quality_gates.blocking_issues | length }} blocking issue{{ "s" if artifacts.quality_gates.blocking_issues | length != 1 }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if artifacts.monetization %}
+        <div class="border border-gray-100 rounded-lg p-3">
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Monetization</h4>
+            <p class="text-sm font-medium text-gray-900">{{ artifacts.monetization.strategy or artifacts.monetization.monetization_model or "Configured" }}</p>
+            {% if artifacts.monetization.pricing %}
+            <p class="text-xs text-gray-400 mt-1">{{ artifacts.monetization.pricing }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if artifacts.app_store_prep %}
+        <div class="border border-gray-100 rounded-lg p-3">
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">App Store Prep</h4>
+            {% if artifacts.app_store_prep.listing %}
+            <p class="text-sm font-medium text-gray-900">{{ artifacts.app_store_prep.listing.subtitle or "Listing ready" }}</p>
+            {% if artifacts.app_store_prep.listing.keywords %}
+            <p class="text-xs text-gray-400 mt-1 truncate">{{ artifacts.app_store_prep.listing.keywords[:80] }}...</p>
+            {% endif %}
+            {% else %}
+            <p class="text-sm text-gray-600">Prepared</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if asset_files %}
+        <div class="border border-gray-100 rounded-lg p-3">
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Generated Assets</h4>
+            <p class="text-sm font-medium text-gray-900">{{ asset_files | length }} PNG file{{ "s" if asset_files | length != 1 }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ asset_files | join(", ") }}</p>
+        </div>
+        {% endif %}
+
+        {% if artifacts.marketing %}
+        <div class="border border-gray-100 rounded-lg p-3">
+            <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Marketing</h4>
+            {% if artifacts.marketing.launch_plan %}
+            <p class="text-sm font-medium text-gray-900">{{ artifacts.marketing.launch_plan | length }} posts planned</p>
+            {% else %}
+            <p class="text-sm text-gray-600">Plan ready</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endif %}
+
+<!-- Review Details (expandable) -->
+{% if artifacts.review and not artifacts.review.parse_failed %}
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
+    <details>
+        <summary class="text-base font-semibold text-gray-900 cursor-pointer hover:text-blue-600">Review Details</summary>
+        <div class="mt-3 space-y-3 text-sm">
+            {% if artifacts.review.critical_issues %}
+            <div>
+                <h4 class="text-xs font-semibold text-red-600 uppercase tracking-wide mb-1">Critical Issues</h4>
+                <ul class="list-disc list-inside text-red-600 space-y-0.5">
+                    {% for issue in artifacts.review.critical_issues %}
+                    <li>{{ issue }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% if artifacts.review.issues %}
+            <div>
+                <h4 class="text-xs font-semibold text-yellow-600 uppercase tracking-wide mb-1">Issues</h4>
+                <ul class="list-disc list-inside text-gray-700 space-y-0.5">
+                    {% for issue in artifacts.review.issues %}
+                    <li>{{ issue }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% if artifacts.review.missing_features %}
+            <div>
+                <h4 class="text-xs font-semibold text-yellow-600 uppercase tracking-wide mb-1">Missing Features</h4>
+                <ul class="list-disc list-inside text-gray-700 space-y-0.5">
+                    {% for f in artifacts.review.missing_features %}
+                    <li>{{ f }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+    </details>
+</div>
+{% endif %}
+
+<!-- Quality Gate Details (expandable) -->
+{% if artifacts.quality_gates and artifacts.quality_gates.blocking_issues %}
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
+    <details>
+        <summary class="text-base font-semibold text-gray-900 cursor-pointer hover:text-blue-600">Quality Gate Blocking Issues</summary>
+        <ul class="mt-3 list-disc list-inside text-sm text-red-600 space-y-0.5">
+            {% for issue in artifacts.quality_gates.blocking_issues %}
+            <li>{{ issue }}</li>
+            {% endfor %}
+        </ul>
+    </details>
+</div>
+{% endif %}
+
 <!-- Logs -->
 {% if project.logs %}
 <div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">

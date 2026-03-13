@@ -64,17 +64,7 @@ class MarketingAgent(BaseAgent):
             return AgentResult(success=False, error=f"Marketing API call failed: {e}")
 
         # Parse response
-        try:
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0].strip()
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0].strip()
-
-            marketing_data = json.loads(json_str)
-        except (json.JSONDecodeError, IndexError):
-            self.log("Failed to parse marketing response", "warning")
-            marketing_data = {"raw_response": response}
+        marketing_data = self.parse_ai_json(response, expected_key="launch_plan")
 
         # Save output
         output_path = settings.outputs_dir / self.project.id / "marketing.json"

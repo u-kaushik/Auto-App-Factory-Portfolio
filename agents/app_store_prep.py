@@ -67,17 +67,7 @@ class AppStorePrepAgent(BaseAgent):
             return AgentResult(success=False, error=f"App store prep API call failed: {e}")
 
         # Parse response
-        try:
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0].strip()
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0].strip()
-
-            prep_data = json.loads(json_str)
-        except (json.JSONDecodeError, IndexError):
-            self.log("Failed to parse app store prep response", "warning")
-            prep_data = {"raw_response": response}
+        prep_data = self.parse_ai_json(response, expected_key="listing")
 
         # Save output
         output_path = settings.outputs_dir / self.project.id / "app_store_prep.json"

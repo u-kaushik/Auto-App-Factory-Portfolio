@@ -52,19 +52,8 @@ class ResearchAgent(BaseAgent):
 
         self.log("Response received — parsing research data...")
 
-        # Try to parse the JSON response
-        try:
-            # Extract JSON from response (it might be wrapped in markdown code blocks)
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0].strip()
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0].strip()
-
-            research_data = json.loads(json_str)
-        except (json.JSONDecodeError, IndexError):
-            self.log("Failed to parse research response as JSON, storing raw", "warning")
-            research_data = {"raw_response": response}
+        # Parse the JSON response
+        research_data = self.parse_ai_json(response, expected_key="pain_points")
 
         # Save research output
         output_path = settings.outputs_dir / self.project.id / "research.json"

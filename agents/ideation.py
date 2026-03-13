@@ -54,17 +54,9 @@ class IdeationAgent(BaseAgent):
             return AgentResult(success=False, error=f"API call failed: {e}")
 
         # Parse the validation response
-        try:
-            json_str = response
-            if "```json" in response:
-                json_str = response.split("```json")[1].split("```")[0].strip()
-            elif "```" in response:
-                json_str = response.split("```")[1].split("```")[0].strip()
-
-            validation_data = json.loads(json_str)
-        except (json.JSONDecodeError, IndexError):
-            self.log("Failed to parse validation response as JSON", "warning")
-            validation_data = {"raw_response": response, "validated": False}
+        validation_data = self.parse_ai_json(response, expected_key="validated")
+        if validation_data.get("_parse_failed"):
+            validation_data["validated"] = False
 
         # Save one-pager output
         output_path = settings.outputs_dir / self.project.id / "one_pager.json"

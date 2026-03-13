@@ -37,24 +37,54 @@ async def projects_list(request: Request):
 
 @router.get("/{project_id}")
 async def project_detail(request: Request, project_id: str):
-    """Single project view with one-pager, phase history, and logs."""
+    """Single project view with one-pager, phase history, artifacts, and logs."""
     project = load_project(project_id)
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
 
+    output_dir = settings.outputs_dir / project_id
+
     # Try to load the one-pager JSON from outputs
     one_pager_data = None
-    one_pager_path = settings.outputs_dir / project_id / "one_pager.json"
+    one_pager_path = output_dir / "one_pager.json"
     if one_pager_path.exists():
         with open(one_pager_path) as f:
             one_pager_data = json.load(f)
 
     # Try to load research data
     research_data = None
-    research_path = settings.outputs_dir / project_id / "research.json"
+    research_path = output_dir / "research.json"
     if research_path.exists():
         with open(research_path) as f:
             research_data = json.load(f)
+
+    # Load all phase artifacts for the artifact panel
+    artifacts = {}
+    artifact_files = [
+        ("build_meta", "build_meta.json"),
+        ("review", "review.json"),
+        ("quality_gates", "quality_gates.json"),
+        ("monetization", "monetization.json"),
+        ("app_store_prep", "app_store_prep.json"),
+        ("promo_video", "promo_video.json"),
+        ("marketing", "marketing.json"),
+    ]
+    for key, filename in artifact_files:
+        path = output_dir / filename
+        if path.exists():
+            try:
+                with open(path) as f:
+                    artifacts[key] = json.load(f)
+            except (json.JSONDecodeError, IOError):
+                artifacts[key] = {"_error": "Failed to parse JSON"}
+
+    # Count Swift files in app directory
+    app_dir = output_dir / "app"
+    swift_files = list(app_dir.rglob("*.swift")) if app_dir.exists() else []
+
+    # Check for generated assets (icons, screenshots)
+    assets_dir = output_dir / "assets"
+    asset_files = list(assets_dir.glob("*.png")) if assets_dir.exists() else []
 
     return templates.TemplateResponse("project_detail.html", {
         "request": request,
@@ -62,6 +92,9 @@ async def project_detail(request: Request, project_id: str):
         "progress": phase_progress(project.current_phase),
         "one_pager": one_pager_data,
         "research": research_data,
+        "artifacts": artifacts,
+        "swift_file_count": len(swift_files),
+        "asset_files": [f.name for f in asset_files],
         "phases": PHASES,
     })
 
