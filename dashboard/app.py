@@ -89,14 +89,14 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 # --- Global Jinja2 filters ---
 
 def _short_date(iso_str: str) -> str:
-    """Convert '2026-03-11T23:21:51' to '11/3 23:21'."""
+    """Convert '2026-03-11T23:21:51' to '23:21 11/3'."""
     if not iso_str or len(iso_str) < 16:
         return iso_str or ""
     try:
         day = iso_str[8:10].lstrip("0")
         month = iso_str[5:7].lstrip("0")
         time = iso_str[11:16]
-        return f"{day}/{month} {time}"
+        return f"{time} {day}/{month}"
     except (IndexError, ValueError):
         return iso_str[:16]
 

@@ -118,7 +118,8 @@ def prettify(text: str) -> str:
     )
     if has_separators:
         return text.replace("_", " ").replace("-", " ").title()
-    return text
+    # Always capitalize first letter for single-word labels like "research"
+    return text[0].upper() + text[1:] if len(text) > 1 else text.upper()
 
 
 STATUS_LABELS = {
