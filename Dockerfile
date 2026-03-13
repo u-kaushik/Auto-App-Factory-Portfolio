@@ -7,9 +7,9 @@ COPY . .
 
 RUN pip install --no-cache-dir .
 
-# Create non-root user with uid 1000 to match host volume ownership
+# Create non-root user with uid 1001 to match host volume ownership (utkarsh=1001)
 # (Claude CLI refuses --dangerously-skip-permissions as root)
-RUN groupadd -g 1000 appuser && useradd -u 1000 -g appuser -d /home/appuser -m appuser
+RUN groupadd -g 1001 appuser && useradd -u 1001 -g appuser -d /home/appuser -m appuser
 
 # Create runtime directories with correct ownership
 RUN mkdir -p state/projects state/locks outputs && \
