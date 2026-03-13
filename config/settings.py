@@ -113,6 +113,8 @@ class Settings(BaseSettings):
     openai_api_key: str = ""       # For Codex review model + DALL-E image gen
     google_ai_api_key: str = ""    # For Gemini Flash + Imagen fallback
     youtube_api_key: str = ""      # For Sola research (trending niches, App Store reviews)
+    github_pat: str = ""           # For creating private repos for generated apps
+    github_owner: str = "u-kaushik"  # GitHub username for repo creation
 
     # Orchestrator
     orchestrator_interval_seconds: int = 300

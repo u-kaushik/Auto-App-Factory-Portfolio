@@ -151,6 +151,19 @@ class QualityGatesAgent(BaseAgent):
         # RALP decision logic
         if score >= threshold:
             self.log(f"PASS - Score {score} >= {threshold}. Advancing to monetization.")
+
+            # Push quality-approved code to GitHub
+            try:
+                from orchestrator.github_sync import push_to_github
+                app_name = one_pager.get("app_name", self.project.name)
+                repo_url = push_to_github(self.project.id, app_name)
+                if repo_url:
+                    self.log(f"Code pushed to GitHub: {repo_url}")
+                    self.project.assets["github_repo"] = repo_url
+                    self.save_state()
+            except Exception as e:
+                self.log(f"GitHub push failed (non-blocking): {e}", "warning")
+
             return AgentResult(
                 success=True,
                 next_phase="monetization",
