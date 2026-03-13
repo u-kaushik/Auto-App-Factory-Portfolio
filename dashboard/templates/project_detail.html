@@ -185,9 +185,9 @@
                         {% endif %}
                     </div>
                     <div class="text-xs text-gray-400">
-                        Started: {{ entry.started_at[:19] }}
+                        Started: {{ entry.started_at | shortdate }}
                         {% if entry.completed_at %}
-                        | Done: {{ entry.completed_at[:19] }}
+                        | Done: {{ entry.completed_at | shortdate }}
                         {% else %}
                         | <span class="text-blue-500 font-medium">In Progress</span>
                         {% endif %}
@@ -397,7 +397,7 @@
     <div class="space-y-0.5 font-mono text-xs max-h-96 overflow-y-auto overflow-x-auto">
         {% for log in project.logs | reverse %}
         <div class="flex space-x-2 py-0.5 whitespace-nowrap {% if log.level == 'error' %}text-red-600{% elif log.level == 'warning' %}text-yellow-600{% else %}text-gray-600{% endif %}">
-            <span class="text-gray-400 shrink-0">{{ log.timestamp[:19] }}</span>
+            <span class="text-gray-400 shrink-0">{{ log.timestamp | shortdate }}</span>
             <span class="text-gray-400 shrink-0">[{{ log.phase }}]</span>
             <span class="whitespace-normal">{{ log.message }}</span>
         </div>

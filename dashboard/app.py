@@ -86,6 +86,32 @@ app.include_router(feed.router)
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
+# --- Global Jinja2 filters ---
+
+def _short_date(iso_str: str) -> str:
+    """Convert '2026-03-11T23:21:51' to '11/3 23:21'."""
+    if not iso_str or len(iso_str) < 16:
+        return iso_str or ""
+    try:
+        day = iso_str[8:10].lstrip("0")
+        month = iso_str[5:7].lstrip("0")
+        time = iso_str[11:16]
+        return f"{day}/{month} {time}"
+    except (IndexError, ValueError):
+        return iso_str[:16]
+
+
+# Register filter on ALL Jinja2 environments used by routers
+def _register_filters():
+    from dashboard.routes import dashboard as _dash, projects as _proj
+    for mod in (_dash, _proj):
+        env = mod.templates.env
+        env.filters["shortdate"] = _short_date
+    templates.env.filters["shortdate"] = _short_date
+
+_register_filters()
+
+
 def run():
     """CLI entry point for running the dashboard."""
     uvicorn.run("dashboard.app:app", host="0.0.0.0", port=8000, reload=True)

@@ -52,7 +52,7 @@
                     <span class="text-gray-300">--</span>
                     {% endif %}
                 </td>
-                <td class="px-5 py-3.5 text-gray-400 text-sm hidden lg:table-cell">{{ item.project.created_at[:10] }}</td>
+                <td class="px-5 py-3.5 text-gray-400 text-sm hidden lg:table-cell">{{ item.project.created_at | shortdate }}</td>
             </tr>
             {% endfor %}
         </tbody>
