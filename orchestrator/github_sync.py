@@ -25,8 +25,9 @@ def push_to_github(project_id: str, app_name: str) -> str | None:
         logger.error(f"App directory not found: {app_dir}")
         return None
 
-    # Generate README from one-pager before pushing
+    # Generate README, build config, and CI workflow before pushing
     _generate_readme(project_id, app_dir)
+    _inject_build_config(app_name, app_dir)
 
     # Sanitize repo name: lowercase, hyphens, no spaces
     repo_name = app_name.replace(" ", "-").replace("_", "-").lower()
@@ -91,6 +92,67 @@ def push_to_github(project_id: str, app_name: str) -> str | None:
     except Exception as e:
         logger.error(f"GitHub sync error: {e}")
         return None
+
+
+def _inject_build_config(app_name: str, app_dir: Path) -> None:
+    """Write XcodeGen project.yml and GitHub Actions build workflow into the app dir."""
+    # Sanitize names for Xcode
+    xcode_name = app_name.replace(" ", "").replace("-", "")
+    bundle_id = app_name.replace(" ", "").replace("-", "").lower()
+
+    # XcodeGen project.yml
+    template_dir = settings.prompts_dir.parent / "templates"
+    project_yml_template = template_dir / "project.yml"
+    if project_yml_template.exists():
+        content = project_yml_template.read_text()
+        content = content.replace("${APP_NAME}", xcode_name)
+        content = content.replace("${BUNDLE_ID}", bundle_id)
+        content = content.replace("${TEAM_ID}", settings.apple_team_id or "")
+        (app_dir / "project.yml").write_text(content)
+        logger.info(f"Injected project.yml for {xcode_name}")
+
+    # GitHub Actions build workflow
+    build_yml_template = template_dir / "build.yml"
+    if build_yml_template.exists():
+        content = build_yml_template.read_text()
+        content = content.replace("${APP_NAME}", xcode_name)
+        workflow_dir = app_dir / ".github" / "workflows"
+        workflow_dir.mkdir(parents=True, exist_ok=True)
+        (workflow_dir / "build.yml").write_text(content)
+        logger.info(f"Injected .github/workflows/build.yml for {xcode_name}")
+
+
+def fetch_compile_errors(app_name: str) -> str:
+    """Check GitHub for open compile-error issues. Returns error text or empty string."""
+    if not settings.github_pat:
+        return ""
+
+    owner = settings.github_owner
+    repo_name = app_name.replace(" ", "-").replace("_", "-").lower()
+    repo_name = "".join(c for c in repo_name if c.isalnum() or c == "-")
+    repo_full = f"{owner}/{repo_name}"
+
+    env = {
+        "GH_TOKEN": settings.github_pat,
+        "HOME": str(Path.home()),
+        "PATH": "/usr/local/bin:/usr/bin:/bin",
+    }
+
+    try:
+        result = subprocess.run(
+            ["gh", "issue", "list", "--repo", repo_full,
+             "--label", "compile-error", "--state", "open",
+             "--json", "title,body", "--limit", "1"],
+            capture_output=True, text=True, env=env, timeout=30,
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            issues = json.loads(result.stdout)
+            if issues:
+                return issues[0].get("body", "")
+    except Exception as e:
+        logger.warning(f"Failed to fetch compile errors: {e}")
+
+    return ""
 
 
 def _generate_readme(project_id: str, app_dir: Path) -> None:

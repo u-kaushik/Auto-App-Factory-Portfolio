@@ -86,6 +86,13 @@ class BuilderAgent(BaseAgent):
         for w in review.get("warnings", []):
             fix_items.append(f"[WARNING] [{w.get('file', '')}] {w.get('issue', '')}")
 
+        # Also check for compiler errors from GitHub Actions CI
+        from orchestrator.github_sync import fetch_compile_errors
+        app_name = self.project.name
+        compile_errors = fetch_compile_errors(app_name)
+        if compile_errors:
+            fix_items.append(f"COMPILER ERRORS (from xcodebuild CI):\n{compile_errors}")
+
         if not fix_items:
             return "First build attempt. No prior feedback."
 

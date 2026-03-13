@@ -1,0 +1,80 @@
+name: Build iOS App
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for iOS Simulator
+        id: build
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project "*.xcodeproj" \
+            -scheme "${APP_NAME}" \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build_output.txt
+        continue-on-error: true
+
+      - name: Extract compile errors
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "## Build Failed" > compile_errors.md
+          echo "" >> compile_errors.md
+          echo "### Compiler Errors" >> compile_errors.md
+          echo '```' >> compile_errors.md
+          grep -E "error:" build_output.txt | head -50 >> compile_errors.md
+          echo '```' >> compile_errors.md
+          echo "" >> compile_errors.md
+          echo "### Full Error Context" >> compile_errors.md
+          echo '```' >> compile_errors.md
+          grep -B2 -A2 "error:" build_output.txt | head -100 >> compile_errors.md
+          echo '```' >> compile_errors.md
+          cat compile_errors.md
+
+      - name: Post compile errors as issue
+        if: steps.build.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Close any existing compile-error issues
+          gh issue list --label "compile-error" --state open --json number -q '.[].number' | while read num; do
+            gh issue close "$num" -c "Superseded by new build attempt"
+          done
+          # Create new issue with errors
+          gh issue create \
+            --title "Build failed — compiler errors for Kai" \
+            --body-file compile_errors.md \
+            --label "compile-error"
+
+      - name: Mark build success
+        if: steps.build.outcome == 'success'
+        run: echo "BUILD_SUCCESS=true" >> $GITHUB_ENV
+
+      - name: Close stale compile-error issues on success
+        if: steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue list --label "compile-error" --state open --json number -q '.[].number' | while read num; do
+            gh issue close "$num" -c "Build now succeeds"
+          done
