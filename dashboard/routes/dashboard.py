@@ -72,11 +72,14 @@ async def dashboard_overview(request: Request):
         for p in shipped
     ]
 
+    attention = [p for p in all_projects if p.status in ("needs_human_review", "failed")]
+
     return templates.TemplateResponse("dashboard.html", {
         "request": request,
         "building_count": len([p for p in active if p.current_phase in BUILDING_PHASES]),
         "shipped_count": len(shipped),
         "queue_length": len(queue),
+        "attention_count": len(attention),
         "active_projects": [_enrich_project(p) for p in active],
         "shipped_projects": shipped_data,
         "queue_items": queue,
