@@ -98,12 +98,38 @@ class BuilderAgent(BaseAgent):
 
         parts = [
             "THIS IS A RETRY BUILD. Fix every issue below.",
-            "Read existing Swift files first, then edit — do NOT recreate from scratch.",
+            "The existing Swift files are included at the end of this prompt.",
+            "Edit them in-place using the Edit tool — do NOT recreate files from scratch.",
+            "Do NOT use the Read tool — all file contents are already provided.",
             "",
             "## MUST FIX:",
         ]
         for i, item in enumerate(fix_items, 1):
             parts.append(f"{i}. {item}")
+
+        return "\n".join(parts)
+
+    def _inject_existing_code(self, app_dir: Path) -> str:
+        """Read all existing Swift files and format them for prompt injection.
+
+        On retry builds, this lets Opus skip 21+ Read tool calls (each 2-5 min)
+        and go straight to editing.
+        """
+        swift_files = sorted(app_dir.rglob("*.swift"))
+        if not swift_files:
+            return ""
+
+        parts = [
+            "\n\n## Existing Code (edit these files directly — do NOT use Read tool)",
+            f"There are {len(swift_files)} Swift files. Edit them in-place to fix the issues above.\n",
+        ]
+        for f in swift_files:
+            rel = f.relative_to(app_dir)
+            try:
+                content = f.read_text(encoding="utf-8")
+                parts.append(f"### {rel}\n```swift\n{content}\n```\n")
+            except Exception:
+                parts.append(f"### {rel}\n(could not read)\n")
 
         return "\n".join(parts)
 
@@ -161,6 +187,14 @@ class BuilderAgent(BaseAgent):
 
         attempt = self.project.quality_attempts + 1
         self.log(f"Build attempt #{attempt} for {app_name}")
+
+        # On retry builds, inject existing Swift files into prompt so Opus
+        # skips 21+ Read tool calls (each takes 2-5 min with Opus API)
+        if attempt > 1:
+            existing_code = self._inject_existing_code(app_dir)
+            if existing_code:
+                prompt += existing_code
+                self.log(f"Injected {len(list(app_dir.rglob('*.swift')))} existing files into retry prompt")
 
         try:
             result = await run_cli_session(
