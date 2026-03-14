@@ -64,12 +64,22 @@ async def dashboard_overview(request: Request):
     all_projects = list_projects()
 
     active = [p for p in all_projects if p.status == "active"]
+    paused = [p for p in all_projects if p.status == "paused"]
     shipped = [p for p in all_projects if p.status == "completed"]
     queue = load_queue()
 
     shipped_data = [
         {"project": p, "initials": project_initials(p.name), "color": project_color(p.name)}
         for p in shipped
+    ]
+    paused_data = [
+        {
+            "project": p,
+            "initials": project_initials(p.name),
+            "color": project_color(p.name),
+            "phase_label": phase_label(p.current_phase),
+        }
+        for p in paused
     ]
 
     attention = [p for p in all_projects if p.status in ("needs_human_review", "failed")]
@@ -78,10 +88,11 @@ async def dashboard_overview(request: Request):
         "request": request,
         "building_count": len([p for p in active if p.current_phase in BUILDING_PHASES]),
         "shipped_count": len(shipped),
-        "queue_length": len(queue),
+        "queue_length": len(queue) + len(paused),
         "attention_count": len(attention),
         "active_projects": [_enrich_project(p) for p in active],
         "shipped_projects": shipped_data,
+        "paused_projects": paused_data,
         "queue_items": queue,
         "agent_personas": AGENT_PERSONAS,
     })

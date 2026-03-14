@@ -252,7 +252,19 @@
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
                     <!-- Queued tab -->
                     <div x-show="queueTab === 'queued'">
-                        {% if queue_items %}
+                        {% if paused_projects or queue_items %}
+                        {% for item in paused_projects %}
+                        <div class="queue-item border-b border-gray-100 last:border-b-0">
+                            <div class="flex items-center min-w-0">
+                                <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
+                                <div class="min-w-0">
+                                    <div class="font-medium text-sm text-gray-900 truncate">{{ item.project.name }}</div>
+                                    <div class="text-xs text-gray-400 mt-0.5">{{ item.phase_label }}</div>
+                                </div>
+                            </div>
+                            <span class="needs-badge bg-gray-100 text-gray-500">Paused</span>
+                        </div>
+                        {% endfor %}
                         {% for item in queue_items %}
                         <div class="queue-item border-b border-gray-100 last:border-b-0">
                             <div class="flex items-center min-w-0">
@@ -293,7 +305,16 @@
 
                     <!-- All Ideas tab -->
                     <div x-show="queueTab === 'all'">
-                        {% if queue_items or shipped_projects %}
+                        {% if paused_projects or queue_items or shipped_projects %}
+                        {% for item in paused_projects %}
+                        <div class="queue-item border-b border-gray-100">
+                            <div class="flex items-center">
+                                <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
+                                <div class="font-medium text-sm text-gray-900">{{ item.project.name }}</div>
+                            </div>
+                            <span class="needs-badge bg-gray-100 text-gray-500">Paused</span>
+                        </div>
+                        {% endfor %}
                         {% for item in queue_items %}
                         <div class="queue-item border-b border-gray-100">
                             <div class="flex items-center">
