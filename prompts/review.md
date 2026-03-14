@@ -29,7 +29,7 @@ Review it against the one-pager spec and the 6 quality checks below.
 
 ### 4. Payment Integration
 - StoreKit properly integrated with correct monetization strategy
-- Premium features gated behind StoreManager.shared.isPremium
+- Premium features consistently gated behind a single source of truth (e.g. StoreManager, EntitlementService, or similar)
 - Purchase restoration works
 
 ### 5. App Store Compliance
@@ -73,5 +73,5 @@ Return ONLY valid JSON (no markdown, no explanation outside the JSON):
 - verdict = "PASS" ONLY if blocking_issues is empty AND missing_features is empty
 - verdict = "FAIL" if ANY blocking issue or missing feature exists
 - Be specific: include file names and concrete fix instructions
-- missing_features count as blocking — the app must implement what the one-pager promises
+- missing_features count as blocking — but ONLY for core features explicitly listed in the one-pager. Nice-to-have, stretch, or "bonus" features should be warnings, not missing_features
 - Categories: compilation_safety, feature_completeness, crash_resistance, payment_integration, app_store_compliance, ui_ux_quality
