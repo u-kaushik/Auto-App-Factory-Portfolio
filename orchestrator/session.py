@@ -255,6 +255,11 @@ async def run_cli_session(
         output = stdout.decode("utf-8", errors="replace")
         error = stderr.decode("utf-8", errors="replace")
 
+        if error:
+            logger.warning(f"CLI stderr: {error[:500]}")
+        if process.returncode != 0:
+            logger.error(f"CLI exited with rc={process.returncode}: {error[:500]}")
+
         return {
             "success": process.returncode == 0,
             "output": output,
@@ -265,10 +270,20 @@ async def run_cli_session(
         logger.error(f"CLI session timed out after {timeout}s")
         if process:
             process.kill()
+            # Wait briefly to collect any buffered stderr
+            try:
+                _, stderr = await asyncio.wait_for(process.communicate(), timeout=3)
+                stderr_text = stderr.decode("utf-8", errors="replace") if stderr else ""
+                if stderr_text:
+                    logger.error(f"CLI stderr on timeout: {stderr_text[:500]}")
+            except Exception:
+                stderr_text = ""
+        else:
+            stderr_text = ""
         return {
             "success": False,
             "output": "",
-            "error": f"CLI session timed out after {timeout}s",
+            "error": f"CLI session timed out after {timeout}s. {stderr_text}".strip(),
             "return_code": -1,
         }
     except FileNotFoundError:
