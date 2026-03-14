@@ -31,6 +31,8 @@ services:
     volumes:
       - ./state:/app/state
       - ./outputs:/app/outputs
+      - ./templates:/app/templates:ro
+      - ./prompts:/app/prompts:ro
       - /home/utkarsh/.claude:/home/appuser/.claude:ro
       - /home/utkarsh/.claude.json:/home/appuser/.claude.json:ro
       - /usr/bin/claude:/usr/bin/claude:ro
