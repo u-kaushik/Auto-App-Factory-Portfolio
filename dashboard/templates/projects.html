@@ -69,7 +69,14 @@
                     <tbody class="divide-y divide-gray-100">
                         <template x-for="item in filtered()" :key="item.id">
                             <tr class="hover:bg-gray-50 cursor-pointer transition-colors" @click="window.location='/projects/' + item.slug">
-                                <td class="px-5 py-3.5 font-medium text-gray-900 text-sm" x-text="item.name"></td>
+                                <td class="px-5 py-3.5 font-medium text-gray-900 text-sm">
+                                    <div class="flex items-center gap-2.5">
+                                        <template x-if="item.icon_url">
+                                            <img :src="item.icon_url" class="w-7 h-7 rounded-lg shadow-sm flex-shrink-0" :alt="item.name">
+                                        </template>
+                                        <span x-text="item.name"></span>
+                                    </div>
+                                </td>
                                 <td class="px-5 py-3.5">
                                     <span class="needs-badge"
                                           :class="{
@@ -113,7 +120,12 @@
                 <template x-for="item in filtered()" :key="item.id">
                     <a :href="'/projects/' + item.slug" class="block bg-white rounded-xl border border-gray-200 shadow-sm p-4">
                         <div class="flex items-center justify-between mb-2">
-                            <span class="font-medium text-sm text-gray-900" x-text="item.name"></span>
+                            <div class="flex items-center gap-2">
+                                <template x-if="item.icon_url">
+                                    <img :src="item.icon_url" class="w-6 h-6 rounded-lg shadow-sm" :alt="item.name">
+                                </template>
+                                <span class="font-medium text-sm text-gray-900" x-text="item.name"></span>
+                            </div>
                             <span class="needs-badge"
                                   :class="{
                                       'bg-blue-100 text-blue-700': item.status === 'active',
@@ -181,6 +193,7 @@ function projectsList() {
         quality_score: p.quality_score !== undefined ? p.quality_score : null,
         created_at: p.created_at || '',
         created_short: shortDate(p.created_at),
+        icon_url: p.icon_url || '',
     }));
 
     return {

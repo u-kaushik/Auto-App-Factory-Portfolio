@@ -41,6 +41,15 @@ def _load_one_pager(project_id: str) -> dict | None:
     return None
 
 
+def _get_icon_url(project_id: str) -> str:
+    """Return the URL for a project's icon, or empty string."""
+    assets_dir = settings.outputs_dir / project_id / "assets"
+    if assets_dir.exists():
+        for af in assets_dir.glob("icon_*.png"):
+            return f"/assets/{project_id}/{af.name}"
+    return ""
+
+
 def _enrich_project(project) -> dict:
     """Build enriched display data for a single active project."""
     progress = phase_progress(project.current_phase, project.status)
@@ -56,6 +65,7 @@ def _enrich_project(project) -> dict:
         "progress_color": progress_color(progress),
         "one_pager": _load_one_pager(project.id),
         "agent": agent,
+        "icon_url": _get_icon_url(project.id),
     }
 
 
@@ -71,7 +81,7 @@ async def dashboard_overview(request: Request):
     queue = load_queue()
 
     shipped_data = [
-        {"project": p, "initials": project_initials(p.name), "color": project_color(p.name)}
+        {"project": p, "initials": project_initials(p.name), "color": project_color(p.name), "icon_url": _get_icon_url(p.id)}
         for p in shipped
     ]
     paused_data = [
@@ -80,6 +90,7 @@ async def dashboard_overview(request: Request):
             "initials": project_initials(p.name),
             "color": project_color(p.name),
             "phase_label": phase_label(p.current_phase),
+            "icon_url": _get_icon_url(p.id),
         }
         for p in paused
     ]

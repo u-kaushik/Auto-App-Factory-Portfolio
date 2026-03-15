@@ -31,6 +31,13 @@ async def projects_list(request: Request):
     # JSON-serializable data for Alpine.js client-side search/sort/filter
     projects_json = []
     for p in all_projects:
+        # Check for icon
+        icon_url = ""
+        p_assets = settings.outputs_dir / p.id / "assets"
+        if p_assets.exists():
+            for af in p_assets.glob("icon_*.png"):
+                icon_url = f"/assets/{p.id}/{af.name}"
+                break
         projects_json.append({
             "id": p.id,
             "name": p.name,
@@ -40,6 +47,7 @@ async def projects_list(request: Request):
             "progress": phase_progress(p.current_phase, p.status),
             "quality_score": p.quality_score,
             "created_at": p.created_at or "",
+            "icon_url": icon_url,
         })
 
     return templates.TemplateResponse("projects.html", {

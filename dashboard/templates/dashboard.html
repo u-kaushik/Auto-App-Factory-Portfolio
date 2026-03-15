@@ -65,7 +65,11 @@
                         <!-- Main Row - Desktop -->
                         <div class="hidden sm:flex items-center px-4 py-3 cursor-pointer" @click="toggleProject('{{ item.project.id }}')">
                             <svg class="w-4 h-4 text-gray-400 mr-2 chevron flex-shrink-0" :class="{ 'open': expanded === '{{ item.project.id }}' }" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+                            {% if item.icon_url %}
+                            <img src="{{ item.icon_url }}" class="w-8 h-8 rounded-lg shadow-sm mr-3 flex-shrink-0" alt="{{ item.project.name }}">
+                            {% else %}
                             <div class="avatar {{ item.color }} mr-3">{{ item.initials }}</div>
+                            {% endif %}
                             <div class="min-w-0 mr-4">
                                 <div class="font-semibold text-sm text-gray-900">{{ item.project.name }}</div>
                                 <div class="flex items-center space-x-1.5 mt-0.5">
@@ -99,7 +103,11 @@
                         <div class="sm:hidden px-3 py-3 cursor-pointer" @click="toggleProject('{{ item.project.id }}')">
                             <div class="flex items-center mb-2">
                                 <svg class="w-4 h-4 text-gray-400 mr-2 chevron flex-shrink-0" :class="{ 'open': expanded === '{{ item.project.id }}' }" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+                                {% if item.icon_url %}
+                                <img src="{{ item.icon_url }}" class="w-7 h-7 rounded-lg shadow-sm mr-2 flex-shrink-0" alt="{{ item.project.name }}">
+                                {% else %}
                                 <div class="avatar {{ item.color }} mr-2">{{ item.initials }}</div>
+                                {% endif %}
                                 <div class="min-w-0 flex-1">
                                     <div class="font-semibold text-sm text-gray-900 truncate">{{ item.project.name }}</div>
                                     <div class="flex items-center space-x-1.5 mt-0.5">
@@ -265,7 +273,7 @@
                         {% for item in paused_projects %}
                         <a href="/projects/{{ item.project.id }}" class="queue-item border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors cursor-pointer block">
                             <div class="flex items-center min-w-0">
-                                <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
+                                {% if item.icon_url %}<img src="{{ item.icon_url }}" class="w-6 h-6 rounded-md shadow-sm mr-2 flex-shrink-0" alt="{{ item.project.name if item.project else item.name }}">{% else %}<div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>{% endif %}
                                 <div class="min-w-0">
                                     <div class="font-medium text-sm text-gray-900 truncate">{{ item.project.name }}</div>
                                     <div class="text-xs text-gray-400 mt-0.5">{{ item.phase_label }}</div>
@@ -301,7 +309,7 @@
                         {% for item in shipped_projects %}
                         <a href="/projects/{{ item.project.id }}" class="queue-item border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors cursor-pointer block">
                             <div class="flex items-center">
-                                <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
+                                {% if item.icon_url %}<img src="{{ item.icon_url }}" class="w-6 h-6 rounded-md shadow-sm mr-2 flex-shrink-0" alt="{{ item.project.name if item.project else item.name }}">{% else %}<div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>{% endif %}
                                 <div class="font-medium text-sm text-gray-900">{{ item.project.name }}</div>
                             </div>
                             <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
@@ -318,7 +326,7 @@
                         {% for item in paused_projects %}
                         <a href="/projects/{{ item.project.id }}" class="queue-item border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer block">
                             <div class="flex items-center">
-                                <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
+                                {% if item.icon_url %}<img src="{{ item.icon_url }}" class="w-6 h-6 rounded-md shadow-sm mr-2 flex-shrink-0" alt="{{ item.project.name if item.project else item.name }}">{% else %}<div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>{% endif %}
                                 <div class="font-medium text-sm text-gray-900">{{ item.project.name }}</div>
                             </div>
                             <span class="needs-badge bg-gray-100 text-gray-500">Paused</span>
@@ -336,7 +344,7 @@
                         {% for item in shipped_projects %}
                         <a href="/projects/{{ item.project.id }}" class="queue-item border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors cursor-pointer block">
                             <div class="flex items-center">
-                                <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
+                                {% if item.icon_url %}<img src="{{ item.icon_url }}" class="w-6 h-6 rounded-md shadow-sm mr-2 flex-shrink-0" alt="{{ item.project.name if item.project else item.name }}">{% else %}<div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>{% endif %}
                                 <div class="font-medium text-sm text-gray-900">{{ item.project.name }}</div>
                             </div>
                             <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
