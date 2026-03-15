@@ -7,7 +7,7 @@ from orchestrator.project_manager import PHASES
 
 BUILDING_PHASES = frozenset(
     ["research", "ideation", "build", "review",
-     "monetization", "app_store_prep", "promo_video", "marketing",
+     "monetization", "visual_identity", "app_store_prep", "promo_video", "marketing",
      "content_production"]
 )
 
@@ -23,6 +23,7 @@ PHASE_LABELS = {
     "build": "Kai building",
     "review": "Iris reviewing",
     "monetization": "Penny pricing",
+    "visual_identity": "Luna designing identity",
     "app_store_prep": "Echo writing listing",
     "promo_video": "Luna creating video",
     "marketing": "Echo marketing",

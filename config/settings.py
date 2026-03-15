@@ -46,6 +46,13 @@ AGENT_PERSONAS = {
         "image": "/static/img/avatars/Penny.png",
         "color": "bg-lime-500",
     },
+    "visual_identity": {
+        "name": "Luna",
+        "role": "Visual Identity",
+        "avatar": "LU",
+        "image": "/static/img/avatars/Luna.png",
+        "color": "bg-cyan-500",
+    },
     "app_store_prep": {
         "name": "Echo",
         "role": "Copywriting",
