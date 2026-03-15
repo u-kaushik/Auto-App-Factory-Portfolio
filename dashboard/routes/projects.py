@@ -151,6 +151,14 @@ async def project_detail(request: Request, project_id: str):
     if vi_data:
         vi_rationale = vi_data.get("rationale", "")
 
+        def _extract_hex(value: str) -> str:
+            """Extract hex color from values like '#0C0E1A — description'."""
+            if not isinstance(value, str):
+                return str(value)
+            import re
+            match = re.match(r"(#[0-9A-Fa-f]{3,8})", value.strip())
+            return match.group(1) if match else value
+
         def _build_palette_panel(palette: dict, mode: str) -> dict:
             """Convert a raw palette dict into a flat structure for Jinja2."""
             swatch_keys = [
@@ -159,16 +167,16 @@ async def project_detail(request: Request, project_id: str):
                 ("Text", "text_primary"),
             ]
             swatches = [
-                {"label": label, "color": palette[key]}
+                {"label": label, "color": _extract_hex(palette[key])}
                 for label, key in swatch_keys if key in palette
             ]
             gradient = palette.get("gradient", {})
             gradient_css = ""
             if gradient.get("from") and gradient.get("to"):
-                gradient_css = f"linear-gradient(135deg, {gradient['from']}, {gradient['to']})"
+                gradient_css = f"linear-gradient(135deg, {_extract_hex(gradient['from'])}, {_extract_hex(gradient['to'])})"
             risk_keys = [("Safe", "risk_positive"), ("Warn", "risk_warning"), ("Risk", "risk_negative")]
             risk_colors = [
-                {"label": label, "color": palette[key]}
+                {"label": label, "color": _extract_hex(palette[key])}
                 for label, key in risk_keys if key in palette
             ]
             ss = palette.get("screenshot_style", {})
