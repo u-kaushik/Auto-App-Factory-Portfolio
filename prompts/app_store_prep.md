@@ -57,7 +57,7 @@ CRITICAL: These descriptions will be fed to an image generation model. Each must
 - `screen`: Which SwiftUI view this corresponds to (must match actual code)
 - `headline`: Bold text above the device (3-5 words, benefit-focused, verb + outcome)
 - `sub_caption`: Optional smaller text below device (5-8 words)
-- `description`: Detailed visual description of what appears ON the phone screen. Be VERY specific about: layout, colors (use hex from Visual Identity), card styles, data shown. The image model needs concrete details, not vague concepts.
+- `description`: Detailed visual description of what appears ON the phone screen. Be VERY specific about: layout, colors (use hex from Visual Identity), card styles, data shown. The image model needs concrete details, not vague concepts. IMPORTANT: Do NOT include font sizes (e.g. "16pt"), font weights (e.g. "semibold"), letter-spacing (e.g. "0.05em"), SF Symbol names (e.g. "house.fill"), or CSS properties — the image model will render these as visible text on the screenshot. Instead describe what things LOOK like (e.g. "bold white heading", "small gray label", "home tab icon").
 - `feature_highlighted`: Feature name
 - `background_color`: Hex color for the area behind the device (from Visual Identity palette)
 

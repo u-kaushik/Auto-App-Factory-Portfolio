@@ -33,6 +33,29 @@ logger = logging.getLogger(__name__)
 SCREENSHOT_WIDTH = 1290
 SCREENSHOT_HEIGHT = 2796
 
+# Patterns that image models render as literal text — strip from descriptions
+import re
+_SPEC_TEXT_PATTERNS = re.compile(
+    r"\b\d+pt\s*(bold|semibold|regular|medium|light|heavy)\b"  # "16pt semibold"
+    r"|\b\d+pt\b"  # "16pt"
+    r"|\bSF\s*Pro\s*(Display|Text|Rounded)?\s*\w*\s*\d*\.?\d*em\b"  # "SF Pro Regular 0.05em"
+    r"|\b\d+\.?\d*em\b"  # "0.05em"
+    r"|\b[a-z]+\.[a-z]+(\.[a-z]+)*\b"  # "house.fill", "chart.bar.fill"
+    r"|\bgearshape\.\w+\b"  # "gearshape.fill"
+    r"|\b(fontSize|fontWeight|letterSpacing|lineHeight)\s*[:=]\s*\S+"  # CSS-like specs
+    r"|\bSF\s*Symbol\w*\b",  # "SF Symbols"
+    re.IGNORECASE,
+)
+
+
+def _clean_description(desc: str) -> str:
+    """Remove font specs, SF Symbol names, and CSS properties from descriptions."""
+    cleaned = _SPEC_TEXT_PATTERNS.sub("", desc)
+    # Collapse multiple spaces/blank lines
+    cleaned = re.sub(r"  +", " ", cleaned)
+    cleaned = re.sub(r"\n\s*\n\s*\n", "\n\n", cleaned)
+    return cleaned.strip()
+
 
 def _parse_json(response: str) -> dict:
     """Parse JSON from an AI response with robust fallbacks."""
@@ -241,7 +264,8 @@ async def regenerate_assets(app: dict, vi_data: dict, listing_data: dict) -> Non
 
     for i, screen in enumerate(screenshot_descriptions[:num_screenshots], 1):
         headline = screen.get("headline", f"Screen {i}") if isinstance(screen, dict) else f"Screen {i}"
-        desc = screen.get("description", str(screen)) if isinstance(screen, dict) else str(screen)
+        raw_desc = screen.get("description", str(screen)) if isinstance(screen, dict) else str(screen)
+        desc = _clean_description(raw_desc)
         sub_caption = screen.get("sub_caption", "") if isinstance(screen, dict) else ""
         screen_bg = screen.get("background_color", ss_bg) if isinstance(screen, dict) else ss_bg
 
@@ -263,6 +287,7 @@ async def regenerate_assets(app: dict, vi_data: dict, listing_data: dict) -> Non
             f"- Clean iOS 18+ native look: SF Pro font, rounded cards, spacious layout\n"
             f"- The phone screen must show realistic, populated UI — not placeholder text\n"
             f"- No watermarks, no stock photo elements\n"
+            f"- NEVER render font sizes, font weights, letter-spacing values, or SF Symbol names as visible text\n"
             f"- Professional App Store quality — match the quality of top-grossing app screenshots"
         )
 
