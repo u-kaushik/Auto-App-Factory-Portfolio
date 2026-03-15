@@ -263,7 +263,7 @@
                     <div x-show="queueTab === 'queued'">
                         {% if paused_projects or queue_items %}
                         {% for item in paused_projects %}
-                        <div class="queue-item border-b border-gray-100 last:border-b-0">
+                        <a href="/projects/{{ item.project.id }}" class="queue-item border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors cursor-pointer block">
                             <div class="flex items-center min-w-0">
                                 <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
                                 <div class="min-w-0">
@@ -272,7 +272,7 @@
                                 </div>
                             </div>
                             <span class="needs-badge bg-gray-100 text-gray-500">Paused</span>
-                        </div>
+                        </a>
                         {% endfor %}
                         {% for item in queue_items %}
                         <div class="queue-item border-b border-gray-100 last:border-b-0">
@@ -299,13 +299,13 @@
                     <div x-show="queueTab === 'shipped'">
                         {% if shipped_projects %}
                         {% for item in shipped_projects %}
-                        <div class="queue-item border-b border-gray-100 last:border-b-0">
+                        <a href="/projects/{{ item.project.id }}" class="queue-item border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors cursor-pointer block">
                             <div class="flex items-center">
                                 <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
                                 <div class="font-medium text-sm text-gray-900">{{ item.project.name }}</div>
                             </div>
                             <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
-                        </div>
+                        </a>
                         {% endfor %}
                         {% else %}
                         <div class="py-8 text-center text-gray-400 text-sm">No shipped apps yet.</div>
@@ -316,13 +316,13 @@
                     <div x-show="queueTab === 'all'">
                         {% if paused_projects or queue_items or shipped_projects %}
                         {% for item in paused_projects %}
-                        <div class="queue-item border-b border-gray-100">
+                        <a href="/projects/{{ item.project.id }}" class="queue-item border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer block">
                             <div class="flex items-center">
                                 <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
                                 <div class="font-medium text-sm text-gray-900">{{ item.project.name }}</div>
                             </div>
                             <span class="needs-badge bg-gray-100 text-gray-500">Paused</span>
-                        </div>
+                        </a>
                         {% endfor %}
                         {% for item in queue_items %}
                         <div class="queue-item border-b border-gray-100">
@@ -334,13 +334,13 @@
                         </div>
                         {% endfor %}
                         {% for item in shipped_projects %}
-                        <div class="queue-item border-b border-gray-100 last:border-b-0">
+                        <a href="/projects/{{ item.project.id }}" class="queue-item border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors cursor-pointer block">
                             <div class="flex items-center">
                                 <div class="avatar {{ item.color }} mr-2 w-6 h-6 text-[0.6rem]">{{ item.initials }}</div>
                                 <div class="font-medium text-sm text-gray-900">{{ item.project.name }}</div>
                             </div>
                             <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
-                        </div>
+                        </a>
                         {% endfor %}
                         {% else %}
                         <div class="py-8 text-center text-gray-400 text-sm">No ideas yet.</div>
