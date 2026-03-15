@@ -560,36 +560,95 @@
 <!-- Lightbox Modal -->
 <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center" onclick="if(event.target===this)closeLightbox()">
     <div class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <!-- Left arrow -->
+    <button id="lb-prev" onclick="lightboxNav(-1)" class="absolute left-4 z-20 text-white/60 hover:text-white transition hidden">
+        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    </button>
+    <!-- Right arrow -->
+    <button id="lb-next" onclick="lightboxNav(1)" class="absolute right-4 z-20 text-white/60 hover:text-white transition hidden">
+        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+    </button>
     <div class="relative z-10 max-w-4xl max-h-[90vh] flex items-center justify-center">
         <button onclick="closeLightbox()" class="absolute -top-10 right-0 text-white/70 hover:text-white text-sm font-medium flex items-center gap-1">
             <span>ESC</span>
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
         <div id="lightbox-content"></div>
+        <!-- Counter -->
+        <div id="lb-counter" class="absolute -bottom-8 left-1/2 -translate-x-1/2 text-white/50 text-xs font-medium hidden"></div>
     </div>
 </div>
 
 <script>
-function openLightbox(src, type) {
-    const box = document.getElementById('lightbox');
-    const content = document.getElementById('lightbox-content');
-    if (type === 'video') {
-        content.innerHTML = '<video src="' + src + '" class="max-h-[85vh] max-w-full rounded-lg shadow-2xl" controls autoplay></video>';
+var lbGallery = [];
+var lbIndex = 0;
+
+function buildGallery() {
+    lbGallery = [];
+    document.querySelectorAll('[onclick*="openLightbox"]').forEach(function(el) {
+        var match = el.getAttribute('onclick').match(/openLightbox\('([^']+)',\s*'([^']+)'\)/);
+        if (match) lbGallery.push({ src: match[1], type: match[2] });
+    });
+}
+
+function renderLightbox() {
+    var item = lbGallery[lbIndex];
+    var content = document.getElementById('lightbox-content');
+    var vid = content.querySelector('video');
+    if (vid) vid.pause();
+    if (item.type === 'video') {
+        content.innerHTML = '<video src="' + item.src + '" class="max-h-[85vh] max-w-full rounded-lg shadow-2xl" controls autoplay></video>';
     } else {
-        content.innerHTML = '<img src="' + src + '" class="max-h-[85vh] max-w-full rounded-lg shadow-2xl object-contain">';
+        content.innerHTML = '<img src="' + item.src + '" class="max-h-[85vh] max-w-full rounded-lg shadow-2xl object-contain">';
     }
+    var prev = document.getElementById('lb-prev');
+    var next = document.getElementById('lb-next');
+    var counter = document.getElementById('lb-counter');
+    if (lbGallery.length > 1) {
+        prev.classList.toggle('hidden', lbIndex === 0);
+        next.classList.toggle('hidden', lbIndex === lbGallery.length - 1);
+        counter.textContent = (lbIndex + 1) + ' / ' + lbGallery.length;
+        counter.classList.remove('hidden');
+    } else {
+        prev.classList.add('hidden');
+        next.classList.add('hidden');
+        counter.classList.add('hidden');
+    }
+}
+
+function openLightbox(src, type) {
+    buildGallery();
+    lbIndex = lbGallery.findIndex(function(item) { return item.src === src; });
+    if (lbIndex < 0) { lbGallery = [{ src: src, type: type }]; lbIndex = 0; }
+    var box = document.getElementById('lightbox');
     box.classList.remove('hidden');
     box.classList.add('flex');
+    renderLightbox();
 }
+
+function lightboxNav(dir) {
+    var next = lbIndex + dir;
+    if (next >= 0 && next < lbGallery.length) { lbIndex = next; renderLightbox(); }
+}
+
 function closeLightbox() {
-    const box = document.getElementById('lightbox');
-    const content = document.getElementById('lightbox-content');
-    const vid = content.querySelector('video');
+    var box = document.getElementById('lightbox');
+    var content = document.getElementById('lightbox-content');
+    var vid = content.querySelector('video');
     if (vid) vid.pause();
     box.classList.add('hidden');
     box.classList.remove('flex');
     content.innerHTML = '';
+    document.getElementById('lb-prev').classList.add('hidden');
+    document.getElementById('lb-next').classList.add('hidden');
+    document.getElementById('lb-counter').classList.add('hidden');
 }
-document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeLightbox(); });
+
+document.addEventListener('keydown', function(e) {
+    if (document.getElementById('lightbox').classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeLightbox();
+    else if (e.key === 'ArrowLeft') lightboxNav(-1);
+    else if (e.key === 'ArrowRight') lightboxNav(1);
+});
 </script>
 {% endblock %}
