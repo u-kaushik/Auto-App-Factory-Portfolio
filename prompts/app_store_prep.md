@@ -42,7 +42,7 @@ CRITICAL: These descriptions will be fed to an image generation model. Each must
 - Same typography style on every screenshot (bold sans-serif headlines, 3-5 words max)
 - Same device frame style: modern iPhone 16 Pro with Dynamic Island (NOT notched iPhone X)
 - Same layout template: headline ABOVE the device, optional sub-caption BELOW
-- NEVER mix dark mode and light mode across screenshots — pick one and commit
+- NEVER mix dark mode and light mode across screenshots — pick one and commit. Use the Visual Identity's `screenshot_style` to determine which mode. Dark suits finance, business, productivity. Light suits health & fitness, lifestyle, food & drink, social, travel
 - If using a gradient background, use the SAME gradient direction and color family on all 6
 
 **Screenshot ordering (proven conversion pattern):**

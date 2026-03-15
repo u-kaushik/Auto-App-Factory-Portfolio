@@ -33,6 +33,35 @@ logger = logging.getLogger(__name__)
 SCREENSHOT_WIDTH = 1290
 SCREENSHOT_HEIGHT = 2796
 
+# Categories where light-mode screenshots convert better (lifestyle, health, education)
+# Everything else defaults to dark mode (finance, business, productivity, utilities, etc.)
+LIGHT_MODE_CATEGORIES = {
+    "health & fitness", "health and fitness",
+    "lifestyle",
+    "food & drink", "food and drink",
+    "photo & video", "photo and video",
+    "shopping",
+    "social networking",
+    "travel",
+    "weather",
+}
+
+
+def get_screenshot_mode(app: dict) -> str:
+    """Determine dark or light screenshot mode based on App Store category."""
+    # Check app_store_prep listing for category
+    asp_path = app["dir"] / "app_store_prep.json"
+    if asp_path.exists():
+        try:
+            asp = json.load(open(asp_path))
+            category = asp.get("listing", {}).get("primary_category", "").lower().strip()
+            if category in LIGHT_MODE_CATEGORIES:
+                return "light"
+        except (json.JSONDecodeError, IOError):
+            pass
+    return "dark"
+
+
 # Patterns that image models render as literal text — strip from descriptions
 import re
 _SPEC_TEXT_PATTERNS = re.compile(
@@ -220,12 +249,15 @@ async def regenerate_assets(app: dict, vi_data: dict, listing_data: dict) -> Non
     app_name = app["name"]
     one_pager = app["one_pager"]
 
-    # Extract VI palette (dark mode for screenshots)
-    dark = vi_data.get("dark", vi_data)
-    accent = dark.get("accent_primary", "#4F8EF7")
-    text_color = dark.get("text_primary", "#FFFFFF")
-    ss_bg = dark.get("screenshot_style", {}).get("background", dark.get("background_primary", "#0F1B2D"))
-    device_frame = dark.get("screenshot_style", {}).get("device_frame", "space-black")
+    # Pick dark or light palette based on app category
+    mode = get_screenshot_mode(app)
+    palette = vi_data.get(mode, vi_data.get("dark", vi_data))
+    accent = palette.get("accent_primary", "#4F8EF7")
+    text_color = palette.get("text_primary", "#FFFFFF" if mode == "dark" else "#1C1C1E")
+    ss_bg = palette.get("screenshot_style", {}).get("background", palette.get("background_primary", "#0F1B2D"))
+    device_frame = palette.get("screenshot_style", {}).get("device_frame", "space-black" if mode == "dark" else "silver")
+    ui_mode = "dark" if mode == "dark" else "light"
+    logger.info(f"  Screenshot mode: {mode} (palette: bg={ss_bg}, accent={accent})")
 
     # Icon colors from VI
     icon_colors = vi_data.get("icon_colors", {})
@@ -282,7 +314,7 @@ async def regenerate_assets(app: dict, vi_data: dict, listing_data: dict) -> Non
             f"\n\nON THE PHONE SCREEN:\n"
             f"{desc}\n"
             f"\n\nSTYLE RULES:\n"
-            f"- App uses dark mode UI throughout\n"
+            f"- App uses {ui_mode} mode UI throughout\n"
             f"- Primary accent color: {accent}\n"
             f"- Clean iOS 18+ native look: SF Pro font, rounded cards, spacious layout\n"
             f"- The phone screen must show realistic, populated UI — not placeholder text\n"

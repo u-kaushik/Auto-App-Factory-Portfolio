@@ -17,7 +17,7 @@ Study what top apps in this category look like and choose colors/style that stan
 - Choose accent colors that **differentiate from competitors** in this category. If most competitors use blue, go navy+gold or teal+coral.
 - The palette must work at all sizes: 29px app icon, 1290px screenshots, marketing banners.
 - All colors must have sufficient contrast for readability (WCAG AA minimum).
-- App Store screenshots will use the **dark** palette (higher conversion rate proven by ASO research).
+- App Store screenshots mode depends on the app's category. Dark mode suits finance, business, productivity, utilities (premium/professional feel). Light mode suits health & fitness, lifestyle, food & drink, social, travel, shopping (fresh/approachable feel). Pick the mode that matches this app's category and target audience.
 
 ## Output Format
 
