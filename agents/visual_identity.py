@@ -1,10 +1,11 @@
-"""Phase 6b: Visual Identity agent (Luna) - brand color palette for consistent assets.
+"""Phase 3: Visual Identity agent (Luna) - brand color palette for consistent assets.
 
-Generates a dual-mode (dark + light) color palette that flows into:
+Runs after ideation and before build. Generates a dual-mode (dark + light) color
+palette that flows into:
+- Kai's SwiftUI build (theme tokens, accent colors)
 - App Store screenshots (promo_video agent)
 - App icon generation
 - Marketing content production
-- SwiftUI theme tokens in the build
 """
 
 import json
@@ -76,7 +77,7 @@ class VisualIdentityAgent(BaseAgent):
 
         return AgentResult(
             success=True,
-            next_phase="app_store_prep",
+            next_phase="build",
             artifacts=[str(output_path)],
         )
 

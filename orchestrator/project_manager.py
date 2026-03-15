@@ -60,10 +60,10 @@ class ProjectState(BaseModel):
 PHASES = [
     "research",
     "ideation",
+    "visual_identity",
     "build",
     "review",
     "monetization",
-    "visual_identity",
     "app_store_prep",
     "promo_video",
     "marketing",
@@ -73,11 +73,11 @@ PHASES = [
 
 VALID_TRANSITIONS: dict[str, list[str]] = {
     "research": ["ideation"],
-    "ideation": ["build"],
+    "ideation": ["visual_identity"],
+    "visual_identity": ["build"],
     "build": ["review"],
     "review": ["monetization", "build", "needs_human_review"],
-    "monetization": ["visual_identity"],
-    "visual_identity": ["app_store_prep"],
+    "monetization": ["app_store_prep"],
     "app_store_prep": ["promo_video"],
     "promo_video": ["marketing"],
     "marketing": ["content_production"],

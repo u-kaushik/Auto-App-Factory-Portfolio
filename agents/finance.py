@@ -69,7 +69,7 @@ class FinanceAgent(BaseAgent):
 
         return AgentResult(
             success=True,
-            next_phase="visual_identity",
+            next_phase="app_store_prep",
             artifacts=[str(output_path)],
         )
 
