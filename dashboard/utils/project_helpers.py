@@ -7,7 +7,8 @@ from orchestrator.project_manager import PHASES
 
 BUILDING_PHASES = frozenset(
     ["research", "ideation", "build", "review",
-     "monetization", "app_store_prep", "promo_video", "marketing"]
+     "monetization", "app_store_prep", "promo_video", "marketing",
+     "content_production"]
 )
 
 COLOR_PALETTE = [
@@ -25,6 +26,7 @@ PHASE_LABELS = {
     "app_store_prep": "Echo writing listing",
     "promo_video": "Luna creating video",
     "marketing": "Echo marketing",
+    "content_production": "Pixel producing content",
     "completed": "Shipped",
     "needs_human_review": "Needs review",
 }
@@ -108,16 +110,22 @@ def prettify(text: str) -> str:
     underscores and dashes with spaces.
 
     E.g. 'freemium_with_premium' -> 'Freemium With Premium'
+         'free_trial_7day' -> 'Free Trial 7 Day'
          'premium-limit' -> 'Premium Limit'
          'A full sentence stays as-is.' -> 'A full sentence stays as-is.'
     """
+    import re
+
     if not text:
         return text
     has_separators = "_" in text or (
         "-" in text and " " not in text  # dash in a code label, not prose
     )
     if has_separators:
-        return text.replace("_", " ").replace("-", " ").title()
+        result = text.replace("_", " ").replace("-", " ").title()
+        # Insert space between digits and letters: "7Day" -> "7 Day"
+        result = re.sub(r"(\d)([A-Za-z])", r"\1 \2", result)
+        return result
     # Always capitalize first letter for single-word labels like "research"
     return text[0].upper() + text[1:] if len(text) > 1 else text.upper()
 
@@ -128,3 +136,12 @@ STATUS_LABELS = {
     "needs_human_review": "Needs Review",
     "failed": "Failed",
 }
+
+
+def slugify(name: str) -> str:
+    """Convert a project name to a URL-safe slug. E.g. 'ClauseGuard' -> 'clauseguard'."""
+    import re
+
+    slug = name.lower().strip()
+    slug = re.sub(r"[^a-z0-9]+", "-", slug)
+    return slug.strip("-")

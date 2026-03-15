@@ -1,7 +1,7 @@
 """Spawns Claude API and CLI sessions for sub-agents."""
 
 import asyncio
-import base64
+
 import logging
 import os
 import shutil
@@ -143,6 +143,74 @@ async def run_api_session(
         raise
     except anthropic.APIError as e:
         logger.error(f"Anthropic API error: {e}")
+        raise
+
+
+async def run_research_session(
+    prompt: str,
+    system_prompt: str = "",
+    model: Optional[str] = None,
+    max_tokens: int = 4096,
+    timeout: Optional[int] = None,
+    max_searches: int = 5,
+) -> str:
+    """Run an Anthropic API session with web search enabled.
+
+    Uses Anthropic's native web_search server tool — searches are executed
+    server-side within the same API call. No agentic loop needed.
+    Falls back to regular run_api_session() if no Anthropic API key.
+    """
+    model = model or settings.routing_model
+    timeout = timeout or settings.agent_routing_timeout_seconds
+
+    # Web search requires Anthropic API — fall back to regular session otherwise
+    if not settings.anthropic_api_key:
+        return await run_api_session(prompt, system_prompt, model, max_tokens, timeout)
+
+    global _last_usage
+    client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
+
+    messages = [{"role": "user", "content": prompt}]
+    kwargs = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "messages": messages,
+        "tools": [
+            {"type": "web_search_20250305", "name": "web_search", "max_uses": max_searches}
+        ],
+    }
+    if system_prompt:
+        kwargs["system"] = system_prompt
+
+    try:
+        response = await asyncio.wait_for(client.messages.create(**kwargs), timeout=timeout)
+
+        usage = TokenUsage(
+            model=model,
+            input_tokens=getattr(response.usage, "input_tokens", 0),
+            output_tokens=getattr(response.usage, "output_tokens", 0),
+        )
+        usage.estimate_cost()
+        _last_usage = usage
+
+        # Log search count if available
+        search_count = 0
+        stu = getattr(response.usage, "server_tool_use", None)
+        if stu:
+            search_count = getattr(stu, "web_search_requests", 0)
+        logger.info(
+            f"Research [{model}] tokens: {usage.input_tokens}in/{usage.output_tokens}out "
+            f"= ${usage.cost_usd:.4f} | {search_count} web searches"
+        )
+
+        # Extract text blocks only (skip server_tool_use and web_search_tool_result)
+        return "\n".join(b.text for b in response.content if b.type == "text")
+
+    except asyncio.TimeoutError:
+        logger.error(f"Research session timed out after {timeout}s")
+        raise
+    except anthropic.APIError as e:
+        logger.error(f"Research API error: {e}")
         raise
 
 
@@ -297,39 +365,46 @@ async def run_cli_session(
 
 
 async def generate_image(prompt: str, size: str = "1024x1024") -> bytes:
-    """Generate an image. Tries DALL-E 3 first, falls back to Google Imagen.
+    """Generate an image via Nano Banana Pro, with Imagen fallback.
 
     size: "1024x1024" for icons, "1024x1792" for portrait screenshots.
     Returns raw PNG bytes.
     """
-    if settings.openai_api_key:
-        try:
-            return await _generate_dalle(prompt, size)
-        except Exception as e:
-            logger.warning(f"DALL-E 3 failed: {e} — trying Google Imagen")
-
     if settings.google_ai_api_key:
+        try:
+            return await _generate_nanobanana(prompt, size)
+        except Exception as e:
+            logger.warning(f"Nano Banana Pro failed: {e} — trying Imagen fallback")
+
         try:
             aspect = "9:16" if size == "1024x1792" else "1:1"
             return await _generate_imagen(prompt, aspect)
         except Exception as e:
-            logger.error(f"Google Imagen also failed: {e}")
+            logger.error(f"Imagen also failed: {e}")
             raise
 
-    raise RuntimeError("No image generation key configured (OPENAI_API_KEY or GOOGLE_AI_API_KEY)")
+    raise RuntimeError("No GOOGLE_AI_API_KEY configured for image generation")
 
 
-async def _generate_dalle(prompt: str, size: str) -> bytes:
-    client = openai.AsyncOpenAI(api_key=settings.openai_api_key)
-    response = await client.images.generate(
-        model="dall-e-3",
-        prompt=prompt[:4000],
-        n=1,
-        size=size,
-        quality="standard",
-        response_format="b64_json",
-    )
-    return base64.b64decode(response.data[0].b64_json)
+async def _generate_nanobanana(prompt: str, size: str) -> bytes:
+    """Generate image via Nano Banana Pro (gemini-3-pro-image-preview)."""
+    try:
+        from google import genai as gai
+    except ImportError:
+        raise RuntimeError("google-genai not installed. Run: pip install google-genai")
+
+    def _sync() -> bytes:
+        client = gai.Client(api_key=settings.google_ai_api_key)
+        response = client.models.generate_content(
+            model="gemini-3-pro-image-preview",
+            contents=prompt,
+        )
+        for part in response.parts:
+            if part.inline_data is not None:
+                return part.inline_data.data
+        raise RuntimeError("Nano Banana Pro returned no image parts")
+
+    return await asyncio.to_thread(_sync)
 
 
 async def _generate_imagen(prompt: str, aspect_ratio: str) -> bytes:
@@ -350,6 +425,58 @@ async def _generate_imagen(prompt: str, aspect_ratio: str) -> bytes:
             ),
         )
         return result.generated_images[0].image.image_bytes
+
+    return await asyncio.to_thread(_sync)
+
+
+async def generate_video(prompt: str, duration: int = 8,
+                         aspect_ratio: str = "9:16", timeout: int = 300) -> bytes:
+    """Generate short video via Google Veo (gemini API). Returns MP4 bytes.
+
+    Uses the same GOOGLE_AI_API_KEY as image generation.
+    aspect_ratio: "9:16" for portrait (TikTok/Reels), "16:9" for landscape.
+    duration: 4, 6, or 8 seconds.
+    """
+    if not settings.google_ai_api_key:
+        raise RuntimeError("No GOOGLE_AI_API_KEY configured for video generation")
+
+    def _sync() -> bytes:
+        import time
+        try:
+            from google import genai as gai
+            from google.genai import types as gtypes
+        except ImportError:
+            raise RuntimeError("google-genai not installed. Run: pip install google-genai")
+
+        client = gai.Client(api_key=settings.google_ai_api_key)
+
+        # Clamp duration to Veo's supported values
+        veo_duration = str(min(8, max(4, duration)))
+
+        operation = client.models.generate_videos(
+            model="veo-3.1-generate-preview",
+            prompt=prompt,
+            config=gtypes.GenerateVideosConfig(
+                aspect_ratio=aspect_ratio,
+                duration_seconds=veo_duration,
+            ),
+        )
+
+        # Poll for completion
+        elapsed = 0
+        while not operation.done:
+            time.sleep(10)
+            elapsed += 10
+            if elapsed >= timeout:
+                raise RuntimeError(f"Veo timed out after {timeout}s")
+            operation = client.operations.get(operation)
+
+        generated_video = operation.response.generated_videos[0]
+        # Download and return bytes
+        client.files.download(file=generated_video.video)
+        generated_video.video.save("/tmp/veo_output.mp4")
+        with open("/tmp/veo_output.mp4", "rb") as f:
+            return f.read()
 
     return await asyncio.to_thread(_sync)
 

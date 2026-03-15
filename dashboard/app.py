@@ -12,7 +12,7 @@ from pathlib import Path
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from config.settings import settings
-from dashboard.routes import dashboard, projects, feed
+from dashboard.routes import dashboard, projects, feed, marketing
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -25,7 +25,7 @@ class BasicAuthMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         # Allow static files and asset images through
-        if request.url.path.startswith("/static") or request.url.path.startswith("/assets/"):
+        if request.url.path.startswith("/static") or request.url.path.startswith("/assets/") or request.url.path.startswith("/content/"):
             return await call_next(request)
 
         # Check for auth cookie
@@ -81,6 +81,7 @@ app.include_router(dashboard.router)
 app.include_router(projects.router)
 app.include_router(projects.assets_router)
 app.include_router(feed.router)
+app.include_router(marketing.router)
 
 # Templates
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -103,9 +104,9 @@ def _short_date(iso_str: str) -> str:
 
 # Register filter on ALL Jinja2 environments used by routers
 def _register_filters():
-    from dashboard.routes import dashboard as _dash, projects as _proj, feed as _feed
+    from dashboard.routes import dashboard as _dash, projects as _proj, feed as _feed, marketing as _mktg
     from dashboard.utils import prettify
-    for mod in (_dash, _proj, _feed):
+    for mod in (_dash, _proj, _feed, _mktg):
         env = mod.templates.env
         env.filters["shortdate"] = _short_date
         env.filters["prettify"] = prettify

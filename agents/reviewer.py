@@ -97,16 +97,17 @@ class ReviewerAgent(BaseAgent):
         # RALP decision
         verdict = review_data.get("verdict", "FAIL")
         blocking = review_data.get("blocking_issues", [])
+        critical = review_data.get("critical_issues", [])
         missing = review_data.get("missing_features", [])
 
         self.log(
             f"Review complete: {verdict} | "
-            f"{len(blocking)} blocking issues | "
+            f"{len(blocking)} blocking | {len(critical)} critical | "
             f"{len(missing)} missing features"
         )
 
-        # Double-check: don't trust a PASS verdict if there are actually blocking issues
-        if verdict == "PASS" and (blocking or missing):
+        # Don't trust a PASS verdict if there are blocking, critical, or missing issues
+        if verdict == "PASS" and (blocking or critical or missing):
             self.log("Verdict says PASS but issues exist — overriding to FAIL", "warning")
             verdict = "FAIL"
             review_data["verdict"] = "FAIL"
@@ -116,6 +117,11 @@ class ReviewerAgent(BaseAgent):
 
         if verdict == "PASS":
             self.log("PASS — advancing to monetization")
+
+            # Record passing score
+            self.project.quality_score = 10.0
+            self.project.quality_attempts += 1
+            self.save_state()
 
             # Push quality-approved code to GitHub
             try:
@@ -136,17 +142,21 @@ class ReviewerAgent(BaseAgent):
         else:
             # FAIL — use RALP retry logic
             reasons = [i.get("issue", str(i)) for i in blocking]
+            reasons += [i.get("issue", str(i)) for i in critical]
             reasons += [f"Missing feature: {f}" for f in missing]
+
+            # Compute a rough score: start at 10, deduct 2 per blocker, 1.5 per critical, 1 per missing
+            score = max(0.0, 10.0 - len(blocking) * 2.0 - len(critical) * 1.5 - len(missing) * 1.0)
 
             attempt = self.project.quality_attempts + 1
             max_attempts = settings.quality_gate_max_attempts
             self.log(
-                f"FAIL — {len(blocking)} blocking + {len(missing)} missing. "
-                f"Attempt {attempt}/{max_attempts}",
+                f"FAIL — {len(blocking)} blocking + {len(critical)} critical + "
+                f"{len(missing)} missing. Attempt {attempt}/{max_attempts}",
                 "warning",
             )
 
-            next_phase = fail_quality_gate(self.project.id, 0, reasons)
+            next_phase = fail_quality_gate(self.project.id, score, reasons)
 
             if next_phase == "needs_human_review":
                 self.log(

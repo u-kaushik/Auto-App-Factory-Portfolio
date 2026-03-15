@@ -43,6 +43,17 @@ class AppStorePrepAgent(BaseAgent):
             except (json.JSONDecodeError, IOError):
                 pass
 
+        # Load visual identity
+        vi_path = settings.outputs_dir / self.project.id / "visual_identity.json"
+        vi_data = {}
+        if vi_path.exists():
+            try:
+                with open(vi_path) as f:
+                    vi_data = json.load(f)
+                self.log(f"Visual identity loaded: {vi_data.get('mode', '?')} mode")
+            except (json.JSONDecodeError, IOError):
+                pass
+
         # Load prompt template
         template = load_prompt_template("app_store_prep")
         if not template:
@@ -52,6 +63,7 @@ class AppStorePrepAgent(BaseAgent):
             template
             .replace("{one_pager_json}", json.dumps(one_pager, indent=2))
             .replace("{monetization_json}", json.dumps(monetization_data, indent=2))
+            .replace("{visual_identity_json}", json.dumps(vi_data, indent=2) if vi_data else "(not yet generated — choose a cohesive color palette yourself)")
         )
 
         self.log("Generating App Store listing, screenshots, and icon")

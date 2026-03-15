@@ -69,11 +69,16 @@
                             <div class="min-w-0 mr-4">
                                 <div class="font-semibold text-sm text-gray-900">{{ item.project.name }}</div>
                                 <div class="flex items-center space-x-1.5 mt-0.5">
-                                    <span class="status-dot pulse-dot active"></span>
+                                    <template x-if="!orchestratorPaused">
+                                        <span class="status-dot pulse-dot active"></span>
+                                    </template>
+                                    <template x-if="orchestratorPaused">
+                                        <svg class="w-3.5 h-3.5 text-gray-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                    </template>
                                     {% if item.agent %}
                                     <img src="{{ item.agent.image }}" alt="{{ item.agent.name }}" class="w-4 h-4 rounded-full object-cover mr-0.5">
                                     {% endif %}
-                                    <span class="text-xs text-gray-500 truncate">{{ item.status_text }}</span>
+                                    <span class="text-xs text-gray-500 truncate">{{ item.phase_label }}</span>
                                 </div>
                             </div>
                             <div class="flex-1 mx-4 hidden md:block">
@@ -81,7 +86,6 @@
                                     <div class="progress-bar-fill {{ item.progress_color }}" style="width: {{ item.progress }}%"></div>
                                 </div>
                             </div>
-                            <span class="text-xs text-gray-400 mr-4 w-24 text-right hidden md:inline">{{ item.phase_label }}</span>
                             {% if item.project.quality_score is not none %}
                             <span class="score-badge {% if item.project.quality_score >= 8 %}bg-green-100 text-green-700{% elif item.project.quality_score >= 5 %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %} mr-3">
                                 {{ item.project.quality_score }}
@@ -89,7 +93,7 @@
                             {% else %}
                             <span class="w-10 mr-3"></span>
                             {% endif %}
-                            <a href="/projects/{{ item.project.id }}" class="btn btn-outline text-xs" @click.stop>View</a>
+                            <a href="/projects/{{ item.slug }}" class="btn btn-outline text-xs" @click.stop>View</a>
                         </div>
                         <!-- Main Row - Mobile -->
                         <div class="sm:hidden px-3 py-3 cursor-pointer" @click="toggleProject('{{ item.project.id }}')">
@@ -99,8 +103,13 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="font-semibold text-sm text-gray-900 truncate">{{ item.project.name }}</div>
                                     <div class="flex items-center space-x-1.5 mt-0.5">
-                                        <span class="status-dot pulse-dot active"></span>
-                                        <span class="text-xs text-gray-500 truncate">{{ item.status_text }}</span>
+                                        <template x-if="!orchestratorPaused">
+                                            <span class="status-dot pulse-dot active"></span>
+                                        </template>
+                                        <template x-if="orchestratorPaused">
+                                            <svg class="w-3.5 h-3.5 text-gray-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                        </template>
+                                        <span class="text-xs text-gray-500 truncate">{{ item.phase_label }}</span>
                                     </div>
                                 </div>
                                 {% if item.project.quality_score is not none %}
@@ -120,7 +129,7 @@
                         <div x-show="expanded === '{{ item.project.id }}'" x-collapse class="detail-section">
                             <!-- Mobile view link -->
                             <div class="sm:hidden mb-3">
-                                <a href="/projects/{{ item.project.id }}" class="btn btn-outline text-xs">View Full Details</a>
+                                <a href="/projects/{{ item.slug }}" class="btn btn-outline text-xs">View Full Details</a>
                             </div>
                             {% if item.one_pager %}
                             <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-4">
@@ -418,6 +427,7 @@ function dashboardApp() {
         promo_video: { name: 'Luna', avatar: 'LU', image: '/static/img/avatars/Luna.png', color: 'bg-cyan-500' },
         devops: { name: 'Dash', avatar: 'DA', image: '/static/img/avatars/Dash.png', color: 'bg-orange-500' },
         marketing: { name: 'Echo', avatar: 'EC', image: '/static/img/avatars/Echo.png', color: 'bg-pink-500' },
+        content_production: { name: 'Luna', avatar: 'LU', image: '/static/img/avatars/Luna.png', color: 'bg-cyan-500' },
         finance: { name: 'Penny', avatar: 'PE', image: '/static/img/avatars/Penny.png', color: 'bg-lime-500' },
         human: { name: 'Utkarsh', avatar: 'UK', image: '/static/img/avatars/Utkarsh.png', color: 'bg-slate-700' },
     };
@@ -432,6 +442,7 @@ function dashboardApp() {
         queueTab: 'queued',
         showAddModal: false,
         newApp: { name: '', idea: '' },
+        orchestratorPaused: false,
         feedEntries: [],
         feedConnected: false,
         feedIdx: 0,
@@ -457,7 +468,15 @@ function dashboardApp() {
         },
         init() {
             this.connectFeed();
+            this.refreshPaused();
             setInterval(() => this.refreshStats(), 15000);
+            setInterval(() => this.refreshPaused(), 15000);
+        },
+        async refreshPaused() {
+            try {
+                const r = await fetch('/api/orchestrator/paused');
+                this.orchestratorPaused = (await r.json()).paused;
+            } catch (e) {}
         },
         toggleProject(id) {
             this.expanded = this.expanded === id ? null : id;

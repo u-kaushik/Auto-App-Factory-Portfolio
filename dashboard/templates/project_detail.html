@@ -11,7 +11,7 @@
     <div>
         <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ project.name }}</h1>
         <div class="flex items-center space-x-2 mt-0.5">
-            <p class="text-sm text-gray-400">{{ project.id }}</p>
+            <p class="text-sm text-gray-500">{% if tagline %}{{ tagline }}{% else %}{{ project.id }}{% endif %}</p>
             {% if project.assets.get("github_repo") %}
             <a href="{{ project.assets['github_repo'] }}" target="_blank" rel="noopener"
                class="inline-flex items-center space-x-1 text-xs font-medium text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-2 py-0.5 rounded-md transition-colors">
@@ -28,45 +28,144 @@
         <span class="needs-badge bg-green-100 text-green-700">Shipped</span>
         {% elif project.status == "needs_human_review" %}
         <span class="needs-badge bg-red-100 text-red-700">Needs Review</span>
-        <form method="POST" action="/projects/{{ project.id }}/reset-to-build" class="inline">
+        <form method="POST" action="/projects/{{ project_slug }}/reset-to-build" class="inline">
             <button type="submit" class="px-3 py-1 text-xs font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="return confirm('Send back to Kai for rebuild?')">
                 Send back to Kai
             </button>
         </form>
         {% elif project.status == "failed" %}
         <span class="needs-badge bg-gray-100 text-gray-600">Failed</span>
-        <form method="POST" action="/projects/{{ project.id }}/reset-to-build" class="inline">
+        <form method="POST" action="/projects/{{ project_slug }}/reset-to-build" class="inline">
             <button type="submit" class="px-3 py-1 text-xs font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors" onclick="return confirm('Send back to Kai for rebuild?')">
                 Send back to Kai
             </button>
         </form>
+        {% elif project.status == "abandoned" %}
+        <span class="needs-badge bg-gray-100 text-gray-400">Abandoned</span>
         {% endif %}
     </div>
 </div>
 
-<!-- Progress Bar -->
+<!-- Progress Bar with Agent Avatars -->
 <div class="bg-white rounded-xl p-4 sm:p-5 border border-gray-200 shadow-sm mb-6">
-    <div class="flex justify-between text-sm mb-2">
+    <div class="flex justify-between text-sm mb-1">
         <span class="font-medium text-gray-700">{{ project.current_phase | prettify }}</span>
         <span class="text-gray-400">{{ progress }}%</span>
+    </div>
+    <!-- Agent avatars row -->
+    <div class="hidden sm:flex justify-between mb-1 px-0">
+        {% for pa in phase_agents %}
+        <div class="flex flex-col items-center" style="width: {{ (100 / phase_agents|length)|round(1) }}%">
+            <img src="{{ pa.image }}" alt="{{ pa.name }}"
+                 class="w-6 h-6 rounded-full object-cover border-2 {% if pa.current %}border-blue-500 ring-2 ring-blue-200{% elif pa.done %}border-gray-200 grayscale opacity-40{% else %}border-gray-200 opacity-30{% endif %}">
+        </div>
+        {% endfor %}
     </div>
     <div class="progress-bar h-2">
         <div class="progress-bar-fill bg-blue-500 h-2" style="width: {{ progress }}%"></div>
     </div>
-    <div class="hidden sm:flex justify-between mt-2 text-xs text-gray-400">
-        {% for phase in phases %}
-        {% if phase != "completed" %}
-        <span class="{% if phase == project.current_phase %}text-blue-600 font-semibold{% endif %}">
-            {{ phase | prettify }}
+    <div class="hidden sm:flex justify-between mt-1.5 text-xs text-gray-400">
+        {% for pa in phase_agents %}
+        <span class="text-center {% if pa.current %}text-blue-600 font-semibold{% elif pa.done %}text-gray-300{% endif %}" style="width: {{ (100 / phase_agents|length)|round(1) }}%">
+            {{ pa.phase | prettify }}
         </span>
-        {% endif %}
         {% endfor %}
     </div>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<!-- App Screens Preview -->
+{% if screen_previews %}
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mb-6">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold text-gray-900">App Screens</h2>
+        <span class="text-xs text-gray-400">{{ screen_previews | length }} screen{{ 's' if screen_previews | length != 1 }}</span>
+    </div>
+    <div class="flex gap-5 overflow-x-auto pb-3 snap-x snap-mandatory">
+        {% for screen in screen_previews %}
+        <div class="flex-shrink-0 snap-start">
+            <div class="relative bg-gray-950 rounded-[2rem] p-2 shadow-lg" style="width: 180px;">
+                <!-- Phone notch -->
+                <div class="absolute top-0 left-1/2 -translate-x-1/2 w-16 h-5 bg-gray-950 rounded-b-2xl z-10"></div>
+                <img src="/assets/{{ project.id }}/{{ screen.file }}" alt="{{ screen.headline }}"
+                     class="w-full rounded-[1.5rem] cursor-pointer hover:brightness-110 transition"
+                     onclick="openLightbox('/assets/{{ project.id }}/{{ screen.file }}', 'image')">
+            </div>
+            <div class="mt-2 text-center" style="width: 180px;">
+                <p class="text-xs font-semibold text-gray-900 truncate">{{ screen.headline }}</p>
+                {% if screen.feature %}
+                <p class="text-xs text-gray-400 truncate">{{ screen.feature }}</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% elif icon_file and not screen_previews %}
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mb-6">
+    <h2 class="text-base font-semibold text-gray-900 mb-3">App Preview</h2>
+    <div class="flex items-center gap-4">
+        <img src="/assets/{{ project.id }}/{{ icon_file }}" alt="App Icon"
+             class="w-16 h-16 rounded-2xl shadow-sm border border-gray-100 cursor-pointer hover:ring-2 hover:ring-blue-300 transition"
+             onclick="openLightbox('/assets/{{ project.id }}/{{ icon_file }}', 'image')">
+        <p class="text-sm text-gray-400 italic">Screenshots not yet generated</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Visual Identity -->
+{% if visual_identity %}
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mb-6">
+    <details open>
+        <summary class="text-base font-semibold text-gray-900 cursor-pointer hover:text-blue-600">Visual Identity</summary>
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            {# Render palette panels — passed as vi_palettes from the route #}
+            {% for panel in vi_palettes %}
+            <div class="rounded-xl border border-gray-200 overflow-hidden">
+                <div class="px-4 py-2.5 flex items-center justify-between {% if panel.mode == 'dark' %}bg-gray-900{% else %}bg-gray-50 border-b border-gray-200{% endif %}">
+                    <span class="text-xs font-semibold tracking-wide {% if panel.mode == 'dark' %}text-gray-100{% else %}text-gray-700{% endif %}">{{ panel.mode | upper }} MODE</span>
+                    {% if panel.device_frame %}
+                    <span class="text-xs {% if panel.mode == 'dark' %}text-gray-500{% else %}text-gray-400{% endif %}">{{ panel.device_frame }} frame</span>
+                    {% endif %}
+                </div>
+                <div class="p-4">
+                    <div class="flex items-start gap-3 flex-wrap">
+                        {% for swatch in panel.swatches %}
+                        <div class="flex flex-col items-center gap-1">
+                            <div class="w-8 h-8 rounded-lg border border-gray-200 shadow-inner" style="background: {{ swatch.color }}"></div>
+                            <p class="text-[10px] text-gray-400">{{ swatch.label }}</p>
+                        </div>
+                        {% endfor %}
+                        {% if panel.gradient_css %}
+                        <div class="flex flex-col items-center gap-1">
+                            <div class="w-14 h-8 rounded-lg border border-gray-200 shadow-inner" style="background: {{ panel.gradient_css }}"></div>
+                            <p class="text-[10px] text-gray-400">Gradient</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% if panel.risk_colors %}
+                    <div class="flex gap-2.5 mt-3 pt-3 border-t border-gray-100">
+                        {% for rc in panel.risk_colors %}
+                        <div class="flex items-center gap-1">
+                            <div class="w-4 h-4 rounded-full" style="background: {{ rc.color }}"></div>
+                            <span class="text-[10px] text-gray-400">{{ rc.label }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% if vi_rationale %}
+        <p class="text-xs text-gray-500 italic mt-3">{{ vi_rationale }}</p>
+        {% endif %}
+    </details>
+</div>
+{% endif %}
+
+<div id="two-col" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
     <!-- One Pager -->
-    <div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
+    <div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm lg:max-h-[620px] lg:overflow-y-auto">
         <h2 class="text-base font-semibold text-gray-900 mb-4">One Pager</h2>
         {% if one_pager %}
         <div class="space-y-4 text-sm">
@@ -139,7 +238,9 @@
             {% if icon_file %}
             <div>
                 <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">App Icon</h4>
-                <img src="/assets/{{ project.id }}/{{ icon_file }}" alt="App Icon" class="w-20 h-20 rounded-2xl shadow-sm border border-gray-100">
+                <img src="/assets/{{ project.id }}/{{ icon_file }}" alt="App Icon"
+                     class="w-20 h-20 rounded-2xl shadow-sm border border-gray-100 cursor-pointer hover:ring-2 hover:ring-blue-300 transition"
+                     onclick="openLightbox('/assets/{{ project.id }}/{{ icon_file }}', 'image')">
             </div>
             {% endif %}
 
@@ -148,7 +249,9 @@
                 <h4 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Screenshots</h4>
                 <div class="flex gap-2 overflow-x-auto pb-2">
                     {% for ss in screenshot_files %}
-                    <img src="/assets/{{ project.id }}/{{ ss }}" alt="{{ ss }}" class="h-48 rounded-lg shadow-sm border border-gray-100 flex-shrink-0">
+                    <img src="/assets/{{ project.id }}/{{ ss }}" alt="{{ ss }}"
+                         class="h-48 rounded-lg shadow-sm border border-gray-100 flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-blue-300 transition"
+                         onclick="openLightbox('/assets/{{ project.id }}/{{ ss }}', 'image')">
                     {% endfor %}
                 </div>
             </div>
@@ -188,47 +291,78 @@
         {% endif %}
     </div>
 
-    <!-- Phase History -->
-    <div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
-        <h2 class="text-base font-semibold text-gray-900 mb-4">Phase History</h2>
-        {% if project.phase_history %}
-        <div class="space-y-3">
-            {% for entry in project.phase_history %}
-            <div class="flex items-start space-x-3">
-                <div class="w-2 h-2 rounded-full mt-2 flex-shrink-0 {% if entry.completed_at %}bg-green-500{% else %}bg-blue-500 pulse-dot{% endif %}"></div>
-                <div class="flex-1 min-w-0">
-                    <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5">
-                        <span class="font-medium text-sm text-gray-900">{{ entry.phase | prettify }}</span>
-                        {% if entry.agent_model %}
-                        <span class="text-xs text-gray-400">{{ entry.agent_model }}</span>
-                        {% endif %}
-                    </div>
-                    <div class="text-xs text-gray-400">
-                        Started: {{ entry.started_at | shortdate }}
-                        {% if entry.completed_at %}
-                        | Done: {{ entry.completed_at | shortdate }}
-                        {% else %}
-                        | <span class="text-blue-500 font-medium">In Progress</span>
-                        {% endif %}
+    <!-- Right column: Phase History + Errors split equally -->
+    <div class="flex flex-col gap-6 lg:max-h-[620px]">
+        <!-- Phase History -->
+        <div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm flex-1 flex flex-col min-h-0">
+            <h2 class="text-base font-semibold text-gray-900 mb-4 flex-shrink-0">Phase History</h2>
+            {% if project.phase_history %}
+            <div class="space-y-3 overflow-y-auto pr-1 flex-1">
+                {% for entry in project.phase_history %}
+                <div class="flex items-start space-x-3">
+                    <div class="w-2 h-2 rounded-full mt-2 flex-shrink-0 {% if entry.completed_at %}bg-green-500{% else %}bg-blue-500 pulse-dot{% endif %}"></div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-col sm:flex-row sm:justify-between gap-0.5">
+                            <span class="font-medium text-sm text-gray-900">{{ entry.phase | prettify }}</span>
+                            {% if entry.agent_model %}
+                            <span class="text-xs text-gray-400">{{ entry.agent_model }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="text-xs text-gray-400">
+                            Started: {{ entry.started_at | shortdate }}
+                            {% if entry.completed_at %}
+                            | Done: {{ entry.completed_at | shortdate }}
+                            {% else %}
+                            | <span class="text-blue-500 font-medium">In Progress</span>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
+                {% endfor %}
             </div>
-            {% endfor %}
+            {% else %}
+            <p class="text-gray-400 text-sm italic">No phase history yet.</p>
+            {% endif %}
         </div>
-        {% else %}
-        <p class="text-gray-400 text-sm italic">No phase history yet.</p>
-        {% endif %}
 
+        <!-- Errors -->
         {% if project.errors %}
-        <h3 class="text-xs font-semibold mt-6 mb-2 text-red-600 uppercase tracking-wide">Errors</h3>
-        <ul class="space-y-1.5 text-sm text-red-600">
-            {% for err in project.errors %}
-            <li class="flex items-start space-x-1.5">
-                <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <span>{{ err }}</span>
-            </li>
-            {% endfor %}
-        </ul>
+        <div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm flex-1 flex flex-col min-h-0" x-data="{ showAllErrors: false }">
+            <div class="flex items-center justify-between mb-3 flex-shrink-0">
+                <h2 class="text-base font-semibold text-gray-900 flex items-center">
+                    Errors
+                    <span class="ml-2 text-xs font-medium text-gray-400">({{ project.errors | length }})</span>
+                </h2>
+                {% if errors_resolved %}
+                <span class="needs-badge bg-green-100 text-green-700">Resolved</span>
+                {% endif %}
+            </div>
+            <div class="overflow-y-auto pr-1 flex-1" :class="{ 'opacity-50': {{ 'true' if errors_resolved else 'false' }} }">
+                <ul class="space-y-1.5 text-sm text-red-600">
+                    {% for err in project.errors[-5:] %}
+                    <li class="flex items-start space-x-1.5">
+                        <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>{{ err }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if project.errors | length > 5 %}
+                <div x-show="!showAllErrors" class="mt-2">
+                    <button @click="showAllErrors = true" class="text-xs text-blue-600 hover:text-blue-700 font-medium">
+                        Show {{ project.errors | length - 5 }} older errors...
+                    </button>
+                </div>
+                <ul x-show="showAllErrors" class="space-y-1.5 text-sm text-red-600 mt-1.5 opacity-60">
+                    {% for err in project.errors[:-5] %}
+                    <li class="flex items-start space-x-1.5">
+                        <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>{{ err }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+        </div>
         {% endif %}
     </div>
 </div>
@@ -330,6 +464,7 @@
 </div>
 {% endif %}
 
+
 <!-- Review Details (expandable) -->
 {% if artifacts.review and not artifacts.review.parse_failed %}
 <div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
@@ -416,4 +551,40 @@
     </div>
 </div>
 {% endif %}
+
+<!-- Lightbox Modal -->
+<div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center" onclick="if(event.target===this)closeLightbox()">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+    <div class="relative z-10 max-w-4xl max-h-[90vh] flex items-center justify-center">
+        <button onclick="closeLightbox()" class="absolute -top-10 right-0 text-white/70 hover:text-white text-sm font-medium flex items-center gap-1">
+            <span>ESC</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <div id="lightbox-content"></div>
+    </div>
+</div>
+
+<script>
+function openLightbox(src, type) {
+    const box = document.getElementById('lightbox');
+    const content = document.getElementById('lightbox-content');
+    if (type === 'video') {
+        content.innerHTML = '<video src="' + src + '" class="max-h-[85vh] max-w-full rounded-lg shadow-2xl" controls autoplay></video>';
+    } else {
+        content.innerHTML = '<img src="' + src + '" class="max-h-[85vh] max-w-full rounded-lg shadow-2xl object-contain">';
+    }
+    box.classList.remove('hidden');
+    box.classList.add('flex');
+}
+function closeLightbox() {
+    const box = document.getElementById('lightbox');
+    const content = document.getElementById('lightbox-content');
+    const vid = content.querySelector('video');
+    if (vid) vid.pause();
+    box.classList.add('hidden');
+    box.classList.remove('flex');
+    content.innerHTML = '';
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeLightbox(); });
+</script>
 {% endblock %}

@@ -20,6 +20,7 @@ from dashboard.utils import (
     project_initials,
     progress_color,
     prettify,
+    slugify,
     BUILDING_PHASES,
     STATUS_LABELS,
 )
@@ -46,6 +47,7 @@ def _enrich_project(project) -> dict:
     agent = phase_agent(project.current_phase)
     return {
         "project": project,
+        "slug": slugify(project.name),
         "progress": progress,
         "phase_label": phase_label(project.current_phase),
         "status_text": last_phase_status(project),
@@ -225,6 +227,7 @@ async def api_notifications():
         if p.status == "needs_human_review":
             notifications.append({
                 "id": p.id,
+                "slug": slugify(p.name),
                 "name": p.name,
                 "action": "Needs Review",
                 "type": "review",
@@ -236,6 +239,7 @@ async def api_notifications():
         elif p.status == "failed":
             notifications.append({
                 "id": p.id,
+                "slug": slugify(p.name),
                 "name": p.name,
                 "action": "Failed",
                 "type": "error",

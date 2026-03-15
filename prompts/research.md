@@ -8,6 +8,17 @@ Research the following topic/area and produce a structured research report:
 
 **Topic:** {topic}
 
+## Tools Available
+
+You have access to **real-time web search**. USE IT to find current, real data — not training data. Search for:
+- Reddit threads with complaints about existing apps in this space
+- App Store reviews (1-3 star) for competing apps
+- Product Hunt launches in this category
+- Twitter/X threads from the target audience
+- Google Trends for relevant search terms
+
+Your research must be grounded in REAL, CURRENT sources.
+
 ## What To Research
 
 1. **Pain Points** - Search for common complaints, frustrations, and unmet needs in this area. Think about what people complain about on Reddit, Twitter/X, and forums.

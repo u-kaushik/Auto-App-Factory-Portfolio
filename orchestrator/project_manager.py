@@ -66,6 +66,7 @@ PHASES = [
     "app_store_prep",
     "promo_video",
     "marketing",
+    "content_production",
     "completed",
 ]
 
@@ -77,7 +78,8 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
     "monetization": ["app_store_prep"],
     "app_store_prep": ["promo_video"],
     "promo_video": ["marketing"],
-    "marketing": ["completed"],
+    "marketing": ["content_production"],
+    "content_production": ["completed"],
 }
 
 

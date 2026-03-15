@@ -6,7 +6,7 @@ import logging
 from agents.base import AgentResult, BaseAgent
 from config.settings import settings
 from orchestrator.dispatcher import register_agent
-from orchestrator.session import load_prompt_template, run_api_session
+from orchestrator.session import load_prompt_template, run_research_session
 
 logger = logging.getLogger(__name__)
 
@@ -39,11 +39,12 @@ class ResearchAgent(BaseAgent):
 
         try:
             response = await self.run_with_heartbeat(
-                run_api_session(
+                run_research_session(
                     prompt=prompt,
                     model=self.model,
                     max_tokens=4096,
                     timeout=settings.agent_routing_timeout_seconds,
+                    max_searches=5,
                 ),
                 message="Sola deep-diving market data",
             )

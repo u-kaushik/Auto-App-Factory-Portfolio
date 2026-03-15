@@ -88,6 +88,13 @@ AGENT_PERSONAS = {
         "image": "/static/img/avatars/Penny.png",
         "color": "bg-lime-500",
     },
+    "content_production": {
+        "name": "Luna",
+        "role": "Content Producer",
+        "avatar": "LU",
+        "image": "/static/img/avatars/Luna.png",
+        "color": "bg-cyan-500",
+    },
     "human": {
         "name": "Utkarsh",
         "role": "Human in the Loop",
@@ -109,6 +116,8 @@ class Settings(BaseSettings):
     github_pat: str = ""           # For creating private repos for generated apps
     github_owner: str = "u-kaushik"  # GitHub username for repo creation
     apple_team_id: str = ""        # Apple Developer Team ID for code signing
+    videogen_api_key: str = ""     # VideoGenAPI key for Higgsfield video generation
+    videogen_api_url: str = "https://videogenapi.com/api/v1/generate"
 
     # Orchestrator
     orchestrator_interval_seconds: int = 300
@@ -150,6 +159,18 @@ class Settings(BaseSettings):
     @property
     def activity_log(self) -> Path:
         return self.data_dir / "activity.jsonl"
+
+    @property
+    def post_queue_dir(self) -> Path:
+        return self.data_dir / "post_queue"
+
+    @property
+    def social_accounts_file(self) -> Path:
+        return self.data_dir / "social_accounts.json"
+
+    @property
+    def trending_audio_file(self) -> Path:
+        return self.data_dir / "trending_audio.json"
 
 
 settings = Settings()

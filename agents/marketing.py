@@ -80,13 +80,9 @@ class MarketingAgent(BaseAgent):
             f"{len(accounts)} content accounts | Larry config generated"
         )
 
-        # Mark project as completed - full pipeline done!
-        self.project.status = "completed"
-        self.save_state()
-
         return AgentResult(
             success=True,
-            next_phase="completed",
+            next_phase="content_production",
             artifacts=[str(output_path)],
         )
 

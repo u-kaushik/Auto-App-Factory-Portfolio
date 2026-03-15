@@ -14,6 +14,10 @@ from orchestrator.session import generate_image, load_prompt_template, run_api_s
 
 logger = logging.getLogger(__name__)
 
+# App Store 6.7" display dimensions
+SCREENSHOT_WIDTH = 1290
+SCREENSHOT_HEIGHT = 2796
+
 
 class PromoVideoAgent(BaseAgent):
     phase_name = "promo_video"
@@ -40,6 +44,17 @@ class PromoVideoAgent(BaseAgent):
             except (json.JSONDecodeError, IOError):
                 pass
 
+        # Load visual identity for consistent styling
+        vi_path = settings.outputs_dir / self.project.id / "visual_identity.json"
+        vi_data = {}
+        if vi_path.exists():
+            try:
+                with open(vi_path) as f:
+                    vi_data = json.load(f)
+                self.log(f"Visual identity loaded: {vi_data.get('mode', '?')} mode")
+            except (json.JSONDecodeError, IOError):
+                pass
+
         # Load prompt template
         template = load_prompt_template("promo_video")
         if not template:
@@ -56,17 +71,40 @@ class PromoVideoAgent(BaseAgent):
         assets_dir.mkdir(parents=True, exist_ok=True)
 
         app_name = one_pager.get("app_name", self.project.name)
-        icon_prompt = listing_data.get("icon_prompt", "")
+        icon_description = listing_data.get("icon_description", {})
+        icon_prompt = icon_description.get("prompt_for_generation", "")
         screenshot_descriptions = listing_data.get("screenshots", [])
 
+        # Derive style consistency from visual identity (screenshots always use dark palette)
+        # Support both new dual-mode format {"dark": {...}, "light": {...}} and legacy {"mode": "dark", ...}
+        if "dark" in vi_data and isinstance(vi_data["dark"], dict):
+            palette = vi_data["dark"]
+        else:
+            palette = vi_data  # legacy single-mode format
+        mode = "dark"
+        bg_color = palette.get("background_primary", "#0F1B2D")
+        accent = palette.get("accent_primary", "#4F8EF7")
+        text_color = palette.get("text_primary", "#FFFFFF")
+        ss_bg = palette.get("screenshot_style", {}).get("background", bg_color)
+        device_frame = palette.get("screenshot_style", {}).get("device_frame", "space-black")
+
         if not icon_prompt:
+            icon_colors = vi_data.get("icon_colors", {})
+            icon_bg_from = icon_colors.get("background_from", "#0F2D6B")
+            icon_bg_to = icon_colors.get("background_to", "#4F8EF7")
+            icon_symbol = icon_colors.get("symbol", "#FFFFFF")
             icon_prompt = (
-                f"App icon for '{app_name}': clean, minimal, modern iOS app icon. "
-                f"{one_pager.get('tagline', '')}. "
-                "Bold design, vibrant gradient, white background, no text."
+                f"iOS app icon, 1024x1024, for '{app_name}'. "
+                f"Single clean symbol — no text, no letters, no numbers. "
+                f"Centered on {icon_bg_from}-to-{icon_bg_to} soft mesh gradient background. "
+                f"Symbol color: {icon_symbol}. "
+                f"Subtle inner shadow for depth. Clean minimalist, professional. "
+                f"High contrast, recognizable at small sizes. Squircle safe area. "
+                f"Concept: {one_pager.get('tagline', '')}. "
+                f"No UI chrome, no device frames, no screenshots."
             )
 
-        self.log("Luna generating app icon via DALL-E 3...")
+        self.log("Luna generating app icon...")
         try:
             icon_bytes = await generate_image(icon_prompt, size="1024x1024")
             icon_path = assets_dir / "icon_1024.png"
@@ -76,15 +114,37 @@ class PromoVideoAgent(BaseAgent):
         except Exception as e:
             self.log(f"Icon generation failed: {e}", "warning")
 
-        # Generate up to 3 portrait screenshots
-        for i, screen in enumerate(screenshot_descriptions[:3], 1):
-            title = screen.get("title", f"Screen {i}") if isinstance(screen, dict) else f"Screen {i}"
+        # Generate up to 6 App Store screenshots with consistent styling
+        num_screenshots = min(len(screenshot_descriptions), 6)
+        for i, screen in enumerate(screenshot_descriptions[:num_screenshots], 1):
+            headline = screen.get("headline", f"Screen {i}") if isinstance(screen, dict) else f"Screen {i}"
             desc = screen.get("description", str(screen)) if isinstance(screen, dict) else str(screen)
+            sub_caption = screen.get("sub_caption", "") if isinstance(screen, dict) else ""
+            screen_bg = screen.get("background_color", ss_bg) if isinstance(screen, dict) else ss_bg
+
+            sub_line = f"- Sub-caption below headline: '{sub_caption}' in smaller text\n" if sub_caption else ""
+            mode_label = "dark" if mode == "dark" else "light"
             screen_prompt = (
-                f"iPhone app screenshot mockup for '{app_name}', screen {i}: {title}. "
-                f"{desc}. Clean UI, modern design, light theme, realistic iPhone interface."
+                f"App Store screenshot for iOS app '{app_name}'. "
+                f"Dimensions: portrait 9:16 ratio ({SCREENSHOT_WIDTH}x{SCREENSHOT_HEIGHT}px). "
+                f"\n\nLAYOUT (top to bottom):\n"
+                f"- Solid background color: {screen_bg}\n"
+                f"- Bold headline text at top: '{headline}' in {text_color} bold sans-serif font\n"
+                f"{sub_line}"
+                f"- Modern iPhone 16 Pro device frame ({device_frame} color) centered below headline, "
+                f"showing the app screen\n"
+                f"\n\nON THE PHONE SCREEN:\n"
+                f"{desc}\n"
+                f"\n\nSTYLE RULES:\n"
+                f"- App uses {mode_label} mode UI throughout\n"
+                f"- Primary accent color: {accent}\n"
+                f"- Clean iOS 18+ native look: SF Pro font, rounded cards, spacious layout\n"
+                f"- The phone screen must show realistic, populated UI — not placeholder text\n"
+                f"- No watermarks, no stock photo elements\n"
+                f"- Professional App Store quality — match the quality of top-grossing app screenshots"
             )
-            self.log(f"Luna generating screenshot {i}/3: {title}...")
+
+            self.log(f"Luna generating screenshot {i}/{num_screenshots}: {headline}...")
             try:
                 screen_bytes = await generate_image(screen_prompt, size="1024x1792")
                 screen_path = assets_dir / f"screenshot_{i}.png"

@@ -20,6 +20,7 @@
                 <option value="completed">Shipped</option>
                 <option value="needs_human_review">Needs Review</option>
                 <option value="failed">Failed</option>
+                <option value="paused">Paused</option>
             </select>
             <!-- Sort -->
             <select x-model="sortBy" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white hidden sm:block">
@@ -67,7 +68,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         <template x-for="item in filtered()" :key="item.id">
-                            <tr class="hover:bg-gray-50 cursor-pointer transition-colors" @click="window.location='/projects/' + item.id">
+                            <tr class="hover:bg-gray-50 cursor-pointer transition-colors" @click="window.location='/projects/' + item.slug">
                                 <td class="px-5 py-3.5 font-medium text-gray-900 text-sm" x-text="item.name"></td>
                                 <td class="px-5 py-3.5">
                                     <span class="needs-badge"
@@ -75,7 +76,7 @@
                                               'bg-blue-100 text-blue-700': item.status === 'active',
                                               'bg-green-100 text-green-700': item.status === 'completed',
                                               'bg-red-100 text-red-700': item.status === 'needs_human_review',
-                                              'bg-gray-100 text-gray-600': item.status === 'failed',
+                                              'bg-gray-100 text-gray-600': item.status === 'failed' || item.status === 'paused',
                                           }" x-text="item.status_label"></span>
                                 </td>
                                 <td class="px-5 py-3.5 text-gray-600 text-sm" x-text="item.phase_label"></td>
@@ -110,7 +111,7 @@
             <!-- Mobile card list -->
             <div class="sm:hidden space-y-3">
                 <template x-for="item in filtered()" :key="item.id">
-                    <a :href="'/projects/' + item.id" class="block bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+                    <a :href="'/projects/' + item.slug" class="block bg-white rounded-xl border border-gray-200 shadow-sm p-4">
                         <div class="flex items-center justify-between mb-2">
                             <span class="font-medium text-sm text-gray-900" x-text="item.name"></span>
                             <span class="needs-badge"
@@ -158,7 +159,7 @@
 {% block scripts %}
 <script>
 function projectsList() {
-    const statusLabels = { active: 'Active', completed: 'Shipped', needs_human_review: 'Needs Review', failed: 'Failed' };
+    const statusLabels = { active: 'Active', completed: 'Shipped', needs_human_review: 'Needs Review', failed: 'Failed', paused: 'Paused' };
     function prettify(s) { return s ? s.replace(/_/g, ' ').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : ''; }
     function shortDate(iso) {
         if (!iso || iso.length < 16) return iso || '';
@@ -171,6 +172,7 @@ function projectsList() {
     const projects = raw.map(p => ({
         id: p.id,
         name: p.name,
+        slug: p.slug,
         status: p.status,
         status_label: statusLabels[p.status] || p.status,
         phase: p.current_phase,

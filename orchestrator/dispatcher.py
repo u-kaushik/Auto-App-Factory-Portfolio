@@ -38,6 +38,7 @@ def _load_all_agents() -> None:
     """Import all agent modules to trigger registration."""
     from agents import research, ideation, builder, reviewer
     from agents import monetization, app_store_prep, promo_video, marketing
+    from agents import content_production
 
 
 async def dispatch_project(project: ProjectState) -> Optional[AgentResult]:
@@ -74,10 +75,10 @@ async def dispatch_project(project: ProjectState) -> Optional[AgentResult]:
 
 async def auto_discover_ideas() -> None:
     """Sola autonomously scans the market and fills the queue with app opportunities."""
-    from orchestrator.session import load_prompt_template, run_api_session
+    from orchestrator.session import load_prompt_template, run_research_session
 
     log_activity("system", "research", "info", "Sola scanning market for app opportunities...")
-    log_activity("system", "research", "info", "Reading Reddit pain points, App Store reviews, trending niches...")
+    log_activity("system", "research", "info", "Web search enabled — scanning Reddit, App Store reviews, trending niches...")
 
     template = load_prompt_template("discovery")
     if not template:
@@ -88,11 +89,12 @@ async def auto_discover_ideas() -> None:
     log_activity("system", "research", "info", "Sola thinking... analysing market gaps and AI opportunities")
 
     try:
-        response = await run_api_session(
+        response = await run_research_session(
             prompt=template,
             model=settings.routing_model,
             max_tokens=2048,
             timeout=settings.agent_routing_timeout_seconds,
+            max_searches=5,
         )
     except Exception as e:
         logger.error(f"Discovery failed: {e}")
@@ -168,7 +170,7 @@ async def dispatch_all() -> list[tuple[str, Optional[AgentResult]]]:
     # Get all active projects FIRST — they take priority over discovery
     projects = list_active_projects()
     work_phases = {"research", "ideation", "build", "review", "monetization",
-                   "app_store_prep", "promo_video", "marketing"}
+                   "app_store_prep", "promo_video", "marketing", "content_production"}
     has_work = any(p.current_phase in work_phases for p in projects)
 
     # Only discover new ideas if no active projects need work

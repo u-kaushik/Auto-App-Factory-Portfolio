@@ -104,6 +104,29 @@ class IdeationAgent(BaseAgent):
         self.save_state()
         self.log(f"Idea validated: {self.project.name}")
 
+        # --- Generate Visual Identity ---
+        vi_template = load_prompt_template("visual_identity")
+        if vi_template:
+            self.log("Archie generating visual identity")
+            vi_prompt = vi_template.replace(
+                "{one_pager_json}", json.dumps(validation_data, indent=2)
+            )
+            try:
+                vi_response = await run_api_session(
+                    prompt=vi_prompt,
+                    model=self.model,
+                    max_tokens=2048,
+                    timeout=settings.agent_routing_timeout_seconds,
+                )
+                vi_data = self.parse_ai_json(vi_response, expected_key="dark")
+                vi_path = settings.outputs_dir / self.project.id / "visual_identity.json"
+                with open(vi_path, "w") as f:
+                    json.dump(vi_data, f, indent=2)
+                dark_accent = vi_data.get("dark", {}).get("accent_primary", vi_data.get("accent_primary", "?"))
+                self.log(f"Visual identity saved: dark+light palettes, accent {dark_accent}")
+            except Exception as e:
+                self.log(f"Visual identity generation failed (non-blocking): {e}", "warning")
+
         return AgentResult(
             success=True,
             next_phase="build",

@@ -1,5 +1,0 @@
-services:
-  - type: web
-    name: autonomous-app-factory
-    runtime: docker
-    plan: free
