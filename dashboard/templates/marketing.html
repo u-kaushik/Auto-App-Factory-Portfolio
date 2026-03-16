@@ -154,6 +154,16 @@ window.__gtmAudio = {{ trending_audio | tojson }};
             <span class="ml-1.5 inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-cyan-100 text-cyan-700">{{ content_assets | length }}</span>
         </button>
         {% endif %}
+        {% if m.ugc_scripts %}
+        <button class="px-4 py-2 text-sm font-medium border-b-2 transition-colors"
+                :class="tab === 'ugc' ? 'border-emerald-500 text-emerald-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                @click="tab = 'ugc'">UGC Scripts</button>
+        {% endif %}
+        {% if m.aso_keywords or aso_keywords %}
+        <button class="px-4 py-2 text-sm font-medium border-b-2 transition-colors"
+                :class="tab === 'aso' ? 'border-amber-500 text-amber-600' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                @click="tab = 'aso'">ASO Keywords</button>
+        {% endif %}
     </div>
 
     <!-- Account badges -->
@@ -683,6 +693,139 @@ window.__gtmAudio = {{ trending_audio | tojson }};
                 </div>
             </div>
             {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- UGC SCRIPTS TAB -->
+    {% if m.ugc_scripts %}
+    <div x-show="tab === 'ugc'" x-cloak>
+        <div class="space-y-4">
+            {% for script in m.ugc_scripts %}
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="p-4 sm:p-5">
+                    <div class="flex items-start gap-3 mb-3">
+                        <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-sm font-semibold text-gray-900">{{ script.title or "Script " ~ loop.index }}</h3>
+                            <div class="flex flex-wrap items-center gap-2 mt-1">
+                                {% if script.persona %}
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700">{{ script.persona }}</span>
+                                {% endif %}
+                                {% if script.duration_seconds %}
+                                <span class="text-xs text-gray-400">~{{ script.duration_seconds }}s</span>
+                                {% endif %}
+                                {% if script.style_notes %}
+                                <span class="text-xs text-gray-400">{{ script.style_notes }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Script content -->
+                    <div class="space-y-2 pl-13">
+                        {% if script.hook %}
+                        <div class="bg-emerald-50 rounded-lg px-3 py-2">
+                            <span class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Hook</span>
+                            <p class="text-sm text-gray-800 mt-0.5 font-medium">"{{ script.hook }}"</p>
+                        </div>
+                        {% endif %}
+                        {% if script.body %}
+                        <div class="bg-gray-50 rounded-lg px-3 py-2">
+                            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Body</span>
+                            <p class="text-sm text-gray-700 mt-0.5">{{ script.body }}</p>
+                        </div>
+                        {% endif %}
+                        {% if script.cta %}
+                        <div class="bg-blue-50 rounded-lg px-3 py-2">
+                            <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider">CTA</span>
+                            <p class="text-sm text-gray-700 mt-0.5">{{ script.cta }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ASO KEYWORDS TAB -->
+    {% if m.aso_keywords or aso_keywords %}
+    <div x-show="tab === 'aso'" x-cloak>
+        {% set aso = m.aso_keywords or {} %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- App Store Listing Keywords (from app_store_prep.json) -->
+            {% if aso_keywords %}
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 lg:col-span-2">
+                <h3 class="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+                    <svg class="w-4 h-4 mr-1.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    App Store Listing Keywords
+                    <span class="ml-2 text-xs text-gray-400 font-normal">(from App Store Prep)</span>
+                </h3>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for kw in aso_keywords %}
+                    <span class="inline-block px-2.5 py-1 bg-amber-100 text-amber-800 text-xs font-medium rounded-full">{{ kw }}</span>
+                    {% endfor %}
+                </div>
+                <p class="text-xs text-gray-400 mt-3">{{ aso_keywords | length }} keywords &middot; {{ aso_keywords | join(", ") | length }} / 100 characters</p>
+            </div>
+            {% endif %}
+
+            <!-- Head Terms -->
+            {% if aso.head_terms %}
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                <h3 class="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+                    <svg class="w-4 h-4 mr-1.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                    Head Terms
+                    <span class="ml-2 text-xs text-gray-400 font-normal">High volume</span>
+                </h3>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for term in aso.head_terms %}
+                    <span class="inline-block px-2.5 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded-full">{{ term }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Long Tail -->
+            {% if aso.long_tail %}
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                <h3 class="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+                    <svg class="w-4 h-4 mr-1.5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    Long-Tail Keywords
+                    <span class="ml-2 text-xs text-gray-400 font-normal">High intent</span>
+                </h3>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for term in aso.long_tail %}
+                    <span class="inline-block px-2.5 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">{{ term }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Competitor Adjacent -->
+            {% if aso.competitor_adjacent %}
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 lg:col-span-2">
+                <h3 class="text-sm font-semibold text-gray-900 mb-3 flex items-center">
+                    <svg class="w-4 h-4 mr-1.5 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                    Competitor-Adjacent Terms
+                </h3>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for term in aso.competitor_adjacent %}
+                    <span class="inline-block px-2.5 py-1 bg-violet-100 text-violet-700 text-xs font-medium rounded-full">{{ term }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Empty state if no expanded ASO data -->
+            {% if not aso.head_terms and not aso.long_tail and not aso.competitor_adjacent and not aso_keywords %}
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-8 text-center lg:col-span-2">
+                <p class="text-gray-400 text-sm">No ASO keyword data yet. Re-run the marketing phase to generate expanded keywords.</p>
+            </div>
+            {% endif %}
         </div>
     </div>
     {% endif %}

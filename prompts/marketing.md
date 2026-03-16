@@ -42,6 +42,21 @@ Configure the Larry OpenClaw skill for autonomous posting:
 - Image generation prompts
 - Self-learning rules (what to optimize for)
 
+### 4. UGC Script Templates
+Create 3 short UGC (User-Generated Content) scripts that could be read by a creator or used as voiceover. Each script should:
+- Be 15-30 seconds when spoken aloud (~40-80 words)
+- Feel authentic and conversational (not salesy)
+- Include a hook, a problem/solution, and a soft CTA
+- Be adaptable for TikTok, Instagram Reels, or YouTube Shorts
+- Target a specific persona relevant to the app
+
+### 5. ASO Keyword List
+Generate an expanded ASO (App Store Optimization) keyword list:
+- 20-30 high-intent keywords/phrases users would search for in the App Store
+- Mix of head terms (1-2 words, high volume) and long-tail (3-5 words, high intent)
+- Include competitor-adjacent terms (what users of competing apps search for)
+- Exclude generic terms that won't convert
+
 ## Output Format
 
 ```json
@@ -82,6 +97,22 @@ Configure the Larry OpenClaw skill for autonomous posting:
     "week1_target_views": 50000,
     "target_installs_per_1000_views": 5,
     "target_trial_conversion": "15%"
+  },
+  "ugc_scripts": [
+    {
+      "title": "Script name/angle",
+      "persona": "Who is speaking (e.g. 'busy freelancer', 'anxious parent')",
+      "hook": "Opening line that grabs attention",
+      "body": "Main content - problem, discovery, solution",
+      "cta": "Soft call to action",
+      "duration_seconds": 20,
+      "style_notes": "Talking head / screen recording / voiceover with B-roll"
+    }
+  ],
+  "aso_keywords": {
+    "head_terms": ["keyword1", "keyword2"],
+    "long_tail": ["long tail phrase 1", "long tail phrase 2"],
+    "competitor_adjacent": ["competitor related term 1"]
   }
 }
 ```

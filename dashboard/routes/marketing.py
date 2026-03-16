@@ -138,6 +138,20 @@ async def gtm_page(request: Request, project_id: str = ""):
     accounts = _load_accounts()
     trending_audio = _load_trending_audio()
 
+    # Load ASO keywords from app_store_prep.json
+    aso_keywords = []
+    if selected_id:
+        asp_path = settings.outputs_dir / selected_id / "app_store_prep.json"
+        if asp_path.exists():
+            try:
+                with open(asp_path) as f:
+                    asp = json.load(f)
+                kw_str = asp.get("listing", {}).get("keywords", "")
+                if kw_str:
+                    aso_keywords = [k.strip() for k in kw_str.split(",") if k.strip()]
+            except (json.JSONDecodeError, IOError):
+                pass
+
     # Load content assets (images/videos from Luna)
     content_assets = []
     if selected_id:
@@ -168,6 +182,7 @@ async def gtm_page(request: Request, project_id: str = ""):
         "accounts": accounts,
         "trending_audio": trending_audio,
         "content_assets": content_assets,
+        "aso_keywords": aso_keywords,
     })
 
 
