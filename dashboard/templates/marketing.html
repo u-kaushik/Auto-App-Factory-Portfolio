@@ -769,7 +769,7 @@ window.__gtmAudio = {{ trending_audio | tojson }};
                     <span class="inline-block px-2.5 py-1 bg-amber-100 text-amber-800 text-xs font-medium rounded-full">{{ kw }}</span>
                     {% endfor %}
                 </div>
-                <p class="text-xs text-gray-400 mt-3">{{ aso_keywords | length }} keywords &middot; {{ aso_keywords | join(", ") | length }} / 100 characters</p>
+                <p class="text-xs text-gray-400 mt-3">{{ aso_keywords | length }} keywords &middot; {{ aso_keywords | join(",") | length }} / 100 characters</p>
             </div>
             {% endif %}
 
