@@ -22,6 +22,10 @@ dependencies = [
     "httpx>=0.27.0",
     "filelock>=3.13.0",
     "python-multipart>=0.0.9",
+    "TikTokApi>=6.0.0",
+    "playwright>=1.40.0",
+    "yt-dlp>=2024.0.0",
+    "Pillow>=10.0",
 ]
 
 [project.optional-dependencies]
@@ -36,7 +40,7 @@ app-factory = "orchestrator.main:main"
 app-dashboard = "dashboard.app:run"
 
 [tool.hatch.build.targets.wheel]
-packages = ["config", "orchestrator", "agents", "dashboard"]
+packages = ["config", "orchestrator", "agents", "dashboard", "trend_spy", "tools"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

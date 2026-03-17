@@ -1,19 +1,22 @@
-"""Phase 10: Content Production agent (Luna) - generates media assets and seeds post queue.
+"""Phase 10: Content Production agent (Grace) - generates media assets and seeds post queue.
 
 Reads Echo's marketing launch plan (marketing.json) and produces actual images/videos
-for each post. Seeds the post queue for human review before manual posting.
-No LLM call needed — this is a media generation pipeline.
+for each post. TikTok slideshows (6 slides) are the primary format — backgrounds are
+AI-generated (text-free), then text is composited via Pillow for exact control.
+Seeds the post queue for human review before posting via Postiz.
 """
 
 import json
 import logging
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 
 from agents.base import AgentResult, BaseAgent
 from config.settings import settings
 from orchestrator.dispatcher import register_agent
 from orchestrator.session import generate_image
+from tools.slideshow_builder import SlideSpec, SlideType, generate_slideshow, specs_from_echo
 
 logger = logging.getLogger(__name__)
 
@@ -140,8 +143,99 @@ class ContentProductionAgent(BaseAgent):
     phase_name = "content_production"
     model = settings.routing_model  # No LLM call, but inherited
 
+    def _load_vi_palette(self) -> dict:
+        """Load visual identity palette for consistent styling."""
+        vi_path = settings.outputs_dir / self.project.id / "visual_identity.json"
+        if not vi_path.exists():
+            return {}
+        try:
+            with open(vi_path) as f:
+                vi = json.load(f)
+            # Support dual-mode format
+            if "dark" in vi and isinstance(vi["dark"], dict):
+                return vi["dark"]
+            return vi
+        except (json.JSONDecodeError, IOError):
+            return {}
+
+    def _slideshow_bg_prompt(self, slide_type: str, content_desc: str,
+                             palette: dict) -> str:
+        """Build a text-free background image prompt for a slideshow slide."""
+        bg = palette.get("background_primary", "#0F1B2D")
+        accent = palette.get("accent_primary", "#4F8EF7")
+        mode = palette.get("mode", "dark")
+
+        if slide_type == "hook":
+            return (
+                f"Dramatic cinematic photograph related to: {content_desc}. "
+                f"Portrait 2:3 ratio, moody {mode} tones, shallow depth of field, "
+                f"emotional lighting. NO TEXT, NO WORDS, NO LETTERS, NO NUMBERS."
+            )
+        elif slide_type == "cta":
+            return (
+                f"Lifestyle photo of a person smiling while using a phone, "
+                f"portrait 2:3, warm inviting lighting, {mode} mode color tones, "
+                f"clean modern setting. NO TEXT, NO WORDS, NO LETTERS, NO NUMBERS."
+            )
+        else:
+            # Value slides — abstract gradient
+            return (
+                f"Abstract gradient background, portrait 2:3 ratio, "
+                f"{bg} to {accent} soft mesh gradient, subtle geometric shapes, "
+                f"clean modern {mode} aesthetic, professional app marketing. "
+                f"NO TEXT, NO WORDS, NO LETTERS, NO NUMBERS."
+            )
+
+    async def _generate_slideshow_post(self, post: dict, post_dir: Path,
+                                       palette: dict) -> list[str]:
+        """Generate a complete slideshow (6 slides) with Pillow text overlay.
+
+        Returns list of relative asset paths.
+        """
+        slides_data = post.get("slides", [])
+        if not slides_data:
+            self.log("No slides array in post — falling back to single image", "warning")
+            return []
+
+        content_desc = post.get("content_description", "")
+        specs = specs_from_echo(slides_data)
+        bg_dir = post_dir / "backgrounds"
+        bg_dir.mkdir(parents=True, exist_ok=True)
+
+        # Generate text-free background images
+        bg_paths: list[Path] = []
+        for j, slide in enumerate(slides_data):
+            slide_type = slide.get("type", "value")
+            prompt = self._slideshow_bg_prompt(slide_type, content_desc, palette)
+            self.log(f"  Generating background {j + 1}/{len(slides_data)}")
+            try:
+                img_bytes = await generate_image(prompt, size="1024x1792")
+                bg_path = bg_dir / f"bg_{j + 1}.png"
+                bg_path.write_bytes(img_bytes)
+                bg_paths.append(bg_path)
+            except Exception as e:
+                self.log(f"  Background {j + 1} failed: {e}", "warning")
+                # Create a solid-color fallback background
+                from PIL import Image
+                fallback_bg = palette.get("background_primary", "#0F1B2D")
+                img = Image.new("RGB", (1024, 1536), fallback_bg)
+                bg_path = bg_dir / f"bg_{j + 1}.png"
+                img.save(str(bg_path))
+                bg_paths.append(bg_path)
+
+        # Composite text onto backgrounds
+        slide_paths = generate_slideshow(bg_paths, specs, post_dir)
+
+        # Return relative paths for the post queue
+        day = post.get("day", 1)
+        platform = post.get("platform", "tiktok")
+        return [
+            f"{self.project.id}/content/day{day}_{platform}/{p.name}"
+            for p in slide_paths
+        ]
+
     async def execute(self) -> AgentResult:
-        self.log("Luna starting content production — generating media assets")
+        self.log("Grace starting content production — generating media assets")
 
         # Load marketing.json
         mktg_path = settings.outputs_dir / self.project.id / "marketing.json"
@@ -158,8 +252,9 @@ class ContentProductionAgent(BaseAgent):
                 error="marketing.json has no launch_plan entries",
             )
 
-        # Load trending audio
+        # Load trending audio + visual identity
         trending = _load_trending_audio()
+        palette = self._load_vi_palette()
 
         # Create content output directory
         content_dir = settings.outputs_dir / self.project.id / "content"
@@ -169,6 +264,7 @@ class ContentProductionAgent(BaseAgent):
         post_records = []
         generated_count = 0
         video_count = 0
+        slideshow_count = 0
 
         for i, post in enumerate(launch_plan):
             day = post.get("day", i + 1)
@@ -180,10 +276,11 @@ class ContentProductionAgent(BaseAgent):
             cta = post.get("cta", "")
             larry_prompt = post.get("larry_image_prompt", "")
 
-            # Normalize format — marketing plans use verbose strings like
-            # "video (TikTok) / reel (Instagram)" or "carousel (Instagram) / slideshow"
+            # Normalize format
+            has_slides = bool(post.get("slides"))
+            is_slideshow = "slideshow" in fmt_raw or (has_slides and "carousel" in fmt_raw)
             is_video = "video" in fmt_raw or "reel" in fmt_raw
-            is_carousel = "carousel" in fmt_raw or "slideshow" in fmt_raw
+            is_carousel = ("carousel" in fmt_raw or "slideshow" in fmt_raw) and not has_slides
 
             post_dir = content_dir / f"day{day}_{platform}"
             post_dir.mkdir(parents=True, exist_ok=True)
@@ -195,7 +292,15 @@ class ContentProductionAgent(BaseAgent):
 
             # Generate assets based on format
             try:
-                if is_video and settings.google_ai_api_key:
+                if is_slideshow and has_slides:
+                    # TikTok slideshow: AI backgrounds + Pillow text overlay
+                    self.log(f"Day {day}: generating {len(post['slides'])}-slide slideshow")
+                    asset_paths = await self._generate_slideshow_post(
+                        post, post_dir, palette
+                    )
+                    slideshow_count += 1
+
+                elif is_video and settings.google_ai_api_key:
                     # Video via Google Veo with style-aware prompt
                     try:
                         from orchestrator.session import generate_video
@@ -222,7 +327,7 @@ class ContentProductionAgent(BaseAgent):
                         )
 
                 elif is_carousel:
-                    # Generate 3 images for carousel/slideshow with style-aware prompts
+                    # Generate 3 images for carousel with style-aware prompts
                     for img_num in range(1, 4):
                         slide_prompt = _build_image_prompt(
                             larry_prompt, hook, content_desc,
@@ -261,7 +366,7 @@ class ContentProductionAgent(BaseAgent):
                 "project_id": self.project.id,
                 "day": day,
                 "platform": platform,
-                "format": fmt_raw,
+                "format": "slideshow" if is_slideshow else fmt_raw,
                 "hook": hook,
                 "content_description": content_desc,
                 "caption": caption,
@@ -287,6 +392,7 @@ class ContentProductionAgent(BaseAgent):
             "total_posts": len(post_records),
             "images_generated": generated_count,
             "videos_generated": video_count,
+            "slideshows_generated": slideshow_count,
             "posts": post_records,
         }
         manifest_path = settings.outputs_dir / self.project.id / "content_production.json"
@@ -297,8 +403,9 @@ class ContentProductionAgent(BaseAgent):
         self._seed_post_queue(post_records)
 
         self.log(
-            f"Content production complete: {generated_count} posts with assets, "
-            f"{video_count} videos | Post queue seeded with {len(post_records)} entries"
+            f"Content production complete: {generated_count} posts, "
+            f"{slideshow_count} slideshows, {video_count} videos | "
+            f"Post queue seeded with {len(post_records)} entries"
         )
 
         # Mark project as completed — full pipeline done!

@@ -152,7 +152,7 @@ async def gtm_page(request: Request, project_id: str = ""):
             except (json.JSONDecodeError, IOError):
                 pass
 
-    # Load content assets (images/videos from Luna)
+    # Load content assets (images/videos from Grace)
     content_assets = []
     if selected_id:
         content_dir = settings.outputs_dir / selected_id / "content"
@@ -357,3 +357,96 @@ async def delete_trending_audio(audio_id: str):
     audio_list = [a for a in audio_list if a["id"] != audio_id]
     _save_trending_audio(audio_list)
     return JSONResponse({"ok": True})
+
+
+# ============================================================
+# Analytics Tracking
+# ============================================================
+
+@router.post("/api/gtm/queue/{project_id}/{post_id}/analytics")
+async def save_analytics(request: Request, project_id: str, post_id: str):
+    """Save performance analytics for a posted item."""
+    body = await request.json()
+    records = _load_post_queue(project_id)
+    for rec in records:
+        if rec["id"] == post_id:
+            views = int(body.get("views", 0))
+            likes = int(body.get("likes", 0))
+            comments = int(body.get("comments", 0))
+            shares = int(body.get("shares", 0))
+            engagement_rate = (
+                round((likes + comments + shares) / views * 100, 1)
+                if views > 0 else 0
+            )
+            rec["analytics"] = {
+                "views": views,
+                "likes": likes,
+                "comments": comments,
+                "shares": shares,
+                "engagement_rate": engagement_rate,
+                "updated_at": _now_iso(),
+            }
+            rec["updated_at"] = _now_iso()
+            _save_post_queue(project_id, records)
+            return JSONResponse({"ok": True, "analytics": rec["analytics"]})
+    return JSONResponse({"error": "post not found"}, status_code=404)
+
+
+# ============================================================
+# Postiz Integration
+# ============================================================
+
+@router.post("/api/gtm/queue/{project_id}/{post_id}/send-to-postiz")
+async def send_to_postiz(project_id: str, post_id: str):
+    """Manually trigger sending an approved post to Postiz for scheduling."""
+    if not settings.postiz_enabled or not settings.postiz_api_key:
+        return JSONResponse({"error": "Postiz not configured"}, status_code=400)
+
+    records = _load_post_queue(project_id)
+    rec = None
+    for r in records:
+        if r["id"] == post_id:
+            rec = r
+            break
+    if not rec:
+        return JSONResponse({"error": "post not found"}, status_code=404)
+    if rec.get("status") not in ("approved", "pending"):
+        return JSONResponse({"error": f"post status is '{rec.get('status')}', expected 'approved'"}, status_code=400)
+
+    from tools.postiz_client import PostizClient, _find_integration_ids
+
+    client = PostizClient(settings.postiz_api_key, settings.postiz_base_url)
+
+    try:
+        integrations = await client.list_integrations()
+        platform = rec.get("platform", "tiktok")
+        integration_ids = _find_integration_ids(integrations, platform)
+        if not integration_ids:
+            return JSONResponse({"error": f"No {platform} integration in Postiz"}, status_code=400)
+
+        # Upload images
+        asset_paths = []
+        for rel_path in rec.get("asset_paths", []):
+            abs_path = settings.outputs_dir / rel_path
+            if abs_path.exists():
+                asset_paths.append(abs_path)
+
+        if not asset_paths:
+            return JSONResponse({"error": "No assets found for post"}, status_code=400)
+
+        media_ids = await client.upload_images(asset_paths)
+        result = await client.create_post(
+            content=rec.get("caption", ""),
+            media_ids=media_ids,
+            integration_ids=integration_ids,
+        )
+
+        rec["status"] = "scheduled"
+        rec["postiz_post_id"] = result.get("id", "")
+        rec["updated_at"] = _now_iso()
+        _save_post_queue(project_id, records)
+
+        return JSONResponse({"ok": True, "status": "scheduled", "postiz_id": result.get("id")})
+
+    except Exception as e:
+        return JSONResponse({"error": f"Postiz API error: {e}"}, status_code=500)

@@ -61,11 +61,11 @@ AGENT_PERSONAS = {
         "color": "bg-pink-500",
     },
     "promo_video": {
-        "name": "Luna",
-        "role": "Visual Design",
-        "avatar": "LU",
-        "image": "/static/img/avatars/Luna.png",
-        "color": "bg-cyan-500",
+        "name": "Grace",
+        "role": "Video Production",
+        "avatar": "GR",
+        "image": "/static/img/avatars/Grace.png",
+        "color": "bg-violet-500",
     },
     "marketing": {
         "name": "Echo",
@@ -76,7 +76,7 @@ AGENT_PERSONAS = {
     },
     "devops": {
         "name": "Dash",
-        "role": "DevOps",
+        "role": "Channel Deployment",
         "avatar": "DA",
         "image": "/static/img/avatars/Dash.png",
         "color": "bg-orange-500",
@@ -96,11 +96,11 @@ AGENT_PERSONAS = {
         "color": "bg-lime-500",
     },
     "content_production": {
-        "name": "Luna",
+        "name": "Grace",
         "role": "Content Producer",
-        "avatar": "LU",
-        "image": "/static/img/avatars/Luna.png",
-        "color": "bg-cyan-500",
+        "avatar": "GR",
+        "image": "/static/img/avatars/Grace.png",
+        "color": "bg-violet-500",
     },
     "human": {
         "name": "Utkarsh",
@@ -126,11 +126,17 @@ class Settings(BaseSettings):
     videogen_api_key: str = ""     # VideoGenAPI key for Higgsfield video generation
     videogen_api_url: str = "https://videogenapi.com/api/v1/generate"
     apify_api_key: str = ""        # Apify fallback for TikTok scraping
+    groq_api_key: str = ""         # Groq (fast Whisper transcription)
+
+    # Postiz (social media auto-posting via Dash)
+    postiz_api_key: str = ""
+    postiz_base_url: str = "https://postiz.kaush.co"
+    postiz_enabled: bool = False
 
     # Trend Spy
     trend_spy_enabled: bool = True
-    trend_spy_interval_hours: int = 4
-    trend_spy_videos_per_category: int = 5
+    trend_spy_interval_hours: int = 2
+    trend_spy_videos_per_category: int = 12  # wider net for agent training
     trend_spy_vision_model: str = "claude-haiku-4-5"
 
     # Orchestrator
@@ -151,7 +157,7 @@ class Settings(BaseSettings):
     build_model: str = "claude-opus-4-6"       # Kai - builds Swift/SwiftUI code
     review_model: str = "gpt-5.3-codex"        # Iris - independent review (avoids self-review bias)
     routing_model: str = "claude-sonnet-4-6"   # Jarvis - fast routing, logging, metadata
-    gemini_model: str = "gemini-2.0-flash"     # In-app AI features wrapper
+    gemini_model: str = "gemini-2.5-flash"     # In-app AI features + Trend Spy vision
 
     # Paths
     data_dir: Path = Path("state")

@@ -46,7 +46,19 @@ Which of our content accounts should promote this app?
 
 ### 3. Launch Content Plan (14 posts across 7 days)
 
-SC's rule: **volume negates luck**. Create 14 posts (2 per day), mixing formats and angles:
+SC's rule: **volume negates luck**. Create 14 posts (2 per day), mixing formats and angles.
+
+**Default format: TikTok Slideshows (6 slides)**
+All TikTok posts MUST use `"format": "slideshow"` with a `slides` array. This is our primary content format.
+
+**Slideshow Content Rules:**
+- Each slideshow has exactly 6 slides: 1 hook + 4 value + 1 CTA
+- Slide 1 (hook): Problem/curiosity/shock — 2-6 bold words that stop the scroll
+- Slides 2-5 (value): Benefits not features, punchy short text, one idea per slide
+- Slide 6 (cta): Clear action — "Download free today", "Link in bio", etc.
+- Headlines: 2-6 words max. No periods. "?" allowed on hooks only
+- Subtext: optional, 3-8 words, adds context below headline
+- Every slide must stand alone — users swipe at their own pace
 
 **Week 1: The Launch Sequence**
 - Day 1 AM: Problem/pain point hook (no product mention) — adapted from competitor's top-performing angle
@@ -119,12 +131,19 @@ Generate an expanded ASO keyword list:
       "day": 1,
       "slot": "AM|PM",
       "platform": "tiktok|instagram|both",
-      "format": "slideshow|video|reel|carousel",
+      "format": "slideshow",
       "angle": "which content angle",
       "hook": "First 3 seconds / first line — state where this hook pattern came from",
       "content_description": "What the post shows",
+      "slides": [
+        {"type": "hook", "headline": "Bold hook text here", "subtext": ""},
+        {"type": "value", "headline": "Key benefit 1", "subtext": "Supporting detail"},
+        {"type": "value", "headline": "Key benefit 2", "subtext": "Supporting detail"},
+        {"type": "value", "headline": "Key benefit 3", "subtext": "Supporting detail"},
+        {"type": "value", "headline": "Social proof", "subtext": "Rating or stat"},
+        {"type": "cta", "headline": "Download free today", "subtext": "Link in bio"}
+      ],
       "caption": "Full caption with hashtags",
-      "larry_image_prompt": "Prompt for Larry to generate visuals",
       "cta": "Call to action (or 'none — sneaky CTA only')",
       "competitor_inspiration": "Which competitor tactic this adapts (or 'trend data')"
     }

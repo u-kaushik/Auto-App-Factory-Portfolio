@@ -122,7 +122,7 @@ async def project_detail(request: Request, project_id: str):
             screenshot_files.append(f"{af.name}?v={mtime}")
     screenshot_files.sort()
 
-    # Load content production assets (images + videos from Luna)
+    # Load content production assets (images + videos from Grace)
     content_assets = []
     content_dir = output_dir / "content"
     if content_dir.exists():

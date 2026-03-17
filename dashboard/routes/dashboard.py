@@ -231,7 +231,7 @@ async def orchestrator_resume():
 
 @router.get("/api/notifications")
 async def api_notifications():
-    """Return human-review and failed projects as notification items."""
+    """Return human-review, failed projects, and trend spy health alerts."""
     all_projects = list_projects()
     notifications = []
     for p in all_projects:
@@ -259,4 +259,40 @@ async def api_notifications():
                 "phase": prettify(p.current_phase),
                 "time": p.updated_at or p.created_at,
             })
+
+    # Trend Spy health alerts
+    try:
+        from trend_spy.storage import load_index
+        idx = load_index()
+        if idx.consecutive_empty_runs >= 2:
+            failing_backends = [
+                b for b, h in idx.backend_health.items() if h in ("failing", "dead")
+            ]
+            detail = f" ({', '.join(failing_backends)} failing)" if failing_backends else ""
+            notifications.append({
+                "id": "trend_spy_health",
+                "slug": "trends",
+                "name": "Trend Spy",
+                "action": f"{idx.consecutive_empty_runs} empty runs{detail}",
+                "type": "error",
+                "initials": "TS",
+                "color": "red",
+                "phase": "Research",
+                "time": idx.last_run,
+            })
+        elif idx.last_run_status == "partial":
+            notifications.append({
+                "id": "trend_spy_health",
+                "slug": "trends",
+                "name": "Trend Spy",
+                "action": "Partial failure",
+                "type": "warning",
+                "initials": "TS",
+                "color": "amber",
+                "phase": "Research",
+                "time": idx.last_run,
+            })
+    except Exception:
+        pass  # trend_spy not installed or index missing
+
     return notifications

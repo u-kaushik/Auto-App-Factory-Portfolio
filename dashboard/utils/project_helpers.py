@@ -25,9 +25,9 @@ PHASE_LABELS = {
     "monetization": "Penny pricing",
     "visual_identity": "Luna designing identity",
     "app_store_prep": "Echo writing listing",
-    "promo_video": "Luna creating video",
+    "promo_video": "Grace creating video",
     "marketing": "Echo marketing",
-    "content_production": "Pixel producing content",
+    "content_production": "Grace producing content",
     "completed": "Shipped",
     "needs_human_review": "Needs review",
 }

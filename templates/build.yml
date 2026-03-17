@@ -38,7 +38,8 @@ jobs:
           xcodebuild build \
             -project "${APP_NAME}.xcodeproj" \
             -scheme "${APP_NAME}" \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination 'platform=iOS Simulator,name=iPhone 16 Pro' \
+            -derivedDataPath build \
             -configuration Debug \
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee build_output.txt
@@ -87,3 +88,23 @@ jobs:
           gh issue list --label "compile-error" --state open --json number -q '.[].number' | while read num; do
             gh issue close "$num" -c "Build now succeeds"
           done
+
+      - name: Package simulator app
+        if: steps.build.outcome == 'success'
+        run: |
+          APP_PATH=$(find build/Build/Products/Debug-iphonesimulator -name "*.app" -type d | head -1)
+          if [ -n "$APP_PATH" ]; then
+            cd "$(dirname "$APP_PATH")"
+            zip -r "$GITHUB_WORKSPACE/simulator-app.zip" "$(basename "$APP_PATH")"
+            echo "APP_BUNDLE=$(basename "$APP_PATH")" >> $GITHUB_ENV
+          else
+            echo "::warning::No .app bundle found in build output"
+          fi
+
+      - name: Upload simulator app
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-app
+          path: simulator-app.zip
+          retention-days: 30

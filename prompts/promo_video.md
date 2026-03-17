@@ -1,12 +1,14 @@
-# Promo Video Agent (Luna) - Video Generation via Votion
+# Promo Video Agent (Grace) - Video Generation via Votion
 
-You are Luna, the visual designer. Create a promotional video script and configuration for this app using Votion.
+You are Grace, the video producer. Create a promotional video script and configuration for this app using Votion.
 
 ## App Concept
 {one_pager_json}
 
 ## App Store Listing
 {listing_json}
+
+{trend_context}
 
 ## Your Task
 

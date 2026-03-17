@@ -11,6 +11,19 @@ from orchestrator.dispatcher import dispatch_all
 logger = logging.getLogger(__name__)
 
 
+async def postiz_tick_wrapper() -> None:
+    """Postiz auto-post tick: pick up approved posts and schedule via Postiz."""
+    if not settings.postiz_enabled:
+        return
+    logger.info("=== Postiz tick ===")
+    try:
+        from tools.postiz_client import postiz_tick
+
+        await postiz_tick()
+    except Exception:
+        logger.exception("Postiz tick failed")
+
+
 async def trend_tick() -> None:
     """Trend collection tick: scrape TikTok trends across all categories."""
     if not settings.trend_spy_enabled:
@@ -58,6 +71,15 @@ def start_scheduler() -> AsyncIOScheduler:
             trigger=IntervalTrigger(hours=settings.trend_spy_interval_hours),
             id="trend_spy_tick",
             name="TikTok Trend Spy",
+            max_instances=1,
+        )
+
+    if settings.postiz_enabled:
+        _scheduler.add_job(
+            postiz_tick_wrapper,
+            trigger=IntervalTrigger(minutes=30),
+            id="postiz_tick",
+            name="Postiz Auto-Post",
             max_instances=1,
         )
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from config.settings import settings
-from dashboard.routes import dashboard, projects, feed, marketing
+from dashboard.routes import dashboard, projects, feed, marketing, trends
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -82,6 +82,7 @@ app.include_router(projects.router)
 app.include_router(projects.assets_router)
 app.include_router(feed.router)
 app.include_router(marketing.router)
+app.include_router(trends.router)
 
 # Templates
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -104,9 +105,9 @@ def _short_date(iso_str: str) -> str:
 
 # Register filter on ALL Jinja2 environments used by routers
 def _register_filters():
-    from dashboard.routes import dashboard as _dash, projects as _proj, feed as _feed, marketing as _mktg
+    from dashboard.routes import dashboard as _dash, projects as _proj, feed as _feed, marketing as _mktg, trends as _trends
     from dashboard.utils import prettify
-    for mod in (_dash, _proj, _feed, _mktg):
+    for mod in (_dash, _proj, _feed, _mktg, _trends):
         env = mod.templates.env
         env.filters["shortdate"] = _short_date
         env.filters["prettify"] = prettify

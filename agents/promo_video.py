@@ -1,4 +1,4 @@
-"""Phase 8: Promo video agent (Luna) - generates visual assets + video config.
+"""Phase 8: Promo video agent (Grace) - generates visual assets + video config.
 
 Generates real images (icon + screenshots) via DALL-E 3 / Google Imagen,
 then produces a Votion video script for TikTok/Instagram/App Store.
@@ -24,7 +24,7 @@ class PromoVideoAgent(BaseAgent):
     model = settings.routing_model  # Sonnet for creative direction
 
     async def execute(self) -> AgentResult:
-        self.log("Luna creating promo video configuration")
+        self.log("Grace creating promo video configuration")
 
         # Load one-pager
         op_path = settings.outputs_dir / self.project.id / "one_pager.json"
@@ -60,10 +60,18 @@ class PromoVideoAgent(BaseAgent):
         if not template:
             return AgentResult(success=False, error="Promo video prompt not found")
 
+        # Inject TikTok trend intelligence so Grace knows what's working
+        try:
+            from trend_spy.echo_bridge import get_trend_context_for_grace
+            trend_context = get_trend_context_for_grace()
+        except Exception:
+            trend_context = ""
+
         prompt = (
             template
             .replace("{one_pager_json}", json.dumps(one_pager, indent=2))
             .replace("{listing_json}", json.dumps(listing_data, indent=2))
+            .replace("{trend_context}", trend_context)
         )
 
         # --- Generate visual assets ---
@@ -104,7 +112,7 @@ class PromoVideoAgent(BaseAgent):
                 f"No UI chrome, no device frames, no screenshots."
             )
 
-        self.log("Luna generating app icon...")
+        self.log("Grace generating app icon...")
         try:
             icon_bytes = await generate_image(icon_prompt, size="1024x1024")
             icon_path = assets_dir / "icon_1024.png"
@@ -144,7 +152,7 @@ class PromoVideoAgent(BaseAgent):
                 f"- Professional App Store quality — match the quality of top-grossing app screenshots"
             )
 
-            self.log(f"Luna generating screenshot {i}/{num_screenshots}: {headline}...")
+            self.log(f"Grace generating screenshot {i}/{num_screenshots}: {headline}...")
             try:
                 screen_bytes = await generate_image(screen_prompt, size="1024x1792")
                 screen_path = assets_dir / f"screenshot_{i}.png"
@@ -168,7 +176,7 @@ class PromoVideoAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"Promo video API call failed: {e}")
 
-        self.log_cost("Luna promo video")
+        self.log_cost("Grace promo video")
 
         # Parse response
         video_data = self.parse_ai_json(response, expected_key="scenes")
