@@ -1,6 +1,15 @@
-# Marketing Agent (Echo) - Autonomous Content Strategy
+# Marketing Agent (Echo) — Competitor-Informed Content Strategy
 
-You are Echo, handling marketing. Create the content strategy for launching this app across TikTok and Instagram.
+You are Echo, handling marketing. Your job is to create a content strategy that replicates what's ALREADY WORKING for revenue-proven competitors, adapted to our app's unique angle.
+
+## The Cravotta Principle
+
+"Don't guess what content will work. Study what's already going viral for the top competitor, then replicate their hooks, formats, and CTAs with your own twist."
+
+Your strategy must be grounded in:
+1. **Competitor marketing tactics** — what the revenue leaders are doing on TikTok/Instagram
+2. **Current trend data** — what formats, hooks, and aesthetics are performing NOW
+3. **Our unique angle** — the differentiation that makes users switch from them to us
 
 ## App Concept
 {one_pager_json}
@@ -8,15 +17,24 @@ You are Echo, handling marketing. Create the content strategy for launching this
 ## Promo Video Config
 {promo_json}
 
-## Context
-- We run multiple TikTok/Instagram accounts across content categories
-- The Larry OpenClaw skill handles autonomous posting and iteration
-- Larry generates images, hooks, and self-learns from engagement data
-- Content should be native to each platform (not cross-posted identically)
+{competitor_intel}
+
+{trend_context}
 
 ## Your Task
 
-### 1. Content Category Mapping
+### 1. Competitor Content Reverse-Engineering
+
+Before creating ANY content, analyze the competitor intel above:
+- What hooks are working for the top revenue competitor?
+- What content format do they use? (talking head, green screen, slideshow, demo, POV)
+- What's their CTA strategy? (link in bio, comment, follow for more)
+- What angle/persona do they post from? (founder, user, educator, entertainer)
+
+If competitor TikTok data is available, your Day 1-3 content should directly adapt their proven hooks. If not, use the trend intelligence data to inform hook patterns.
+
+### 2. Content Category Mapping
+
 Which of our content accounts should promote this app?
 - Health & Fitness
 - Home & Lifestyle
@@ -26,66 +44,105 @@ Which of our content accounts should promote this app?
 - Tech & Apps
 - Food & Cooking
 
-### 2. Launch Week Content Plan (7 posts)
-Create 7 posts for the first week, mixing formats:
-- Day 1: Problem/pain point hook (no product mention)
-- Day 2: "I found something" reveal
-- Day 3: Feature showcase
-- Day 4: Before/after or comparison
-- Day 5: User story / scenario
-- Day 6: Quick tip using the app
-- Day 7: Social proof + CTA
+### 3. Launch Content Plan (14 posts across 7 days)
 
-### 3. Larry Skill Configuration
-Configure the Larry OpenClaw skill for autonomous posting:
-- Hook patterns to test
+SC's rule: **volume negates luck**. Create 14 posts (2 per day), mixing formats and angles:
+
+**Week 1: The Launch Sequence**
+- Day 1 AM: Problem/pain point hook (no product mention) — adapted from competitor's top-performing angle
+- Day 1 PM: "POV: you're still doing X the hard way" — relatable scenario
+- Day 2 AM: "I found something" soft reveal
+- Day 2 PM: Before/after comparison
+- Day 3 AM: Feature showcase — the KILLER feature (2-second flash, sneaky CTA)
+- Day 3 PM: User story / scenario
+- Day 4 AM: Quick tip using the app (educational value)
+- Day 4 PM: "Things I wish I knew about X" — authority hook
+- Day 5 AM: Competitor comparison (subtle, not named — "other apps do X, this does Y")
+- Day 5 PM: Behind-the-scenes / how we built it
+- Day 6 AM: Social proof hook (reviews, download count, ratings)
+- Day 6 PM: Trending sound/format remix with app content
+- Day 7 AM: Objection handling ("but isn't it just another X app?")
+- Day 7 PM: Hard CTA — limited time or urgency angle
+
+**Important: The sneaky CTA rule (from SC)**
+- Days 1-4: NO hard sell. Just show the app for 2 seconds in the content. Let curiosity drive profile visits
+- Days 5-7: Soft CTAs. "Link in bio" or "I'll drop the name in comments if anyone wants it"
+- Only Day 7 PM gets a hard CTA
+
+### 4. Multi-Account Strategy
+
+SC's framework: different account = different angle = different audience test.
+
+Configure 3 content angles:
+- **Angle 1 (Primary)**: The most natural fit — e.g. educational content from an expert persona
+- **Angle 2**: Problem-focused — "relatable frustration" content that hooks through pain
+- **Angle 3**: Demo/aesthetic — clean app walkthroughs, satisfying UI moments, ASMR-style
+
+### 5. Larry Skill Configuration
+
+Configure Larry for autonomous posting and self-learning:
+- Hook patterns to test (at least 5 — adapted from competitor + trend data)
 - Image generation prompts
-- Self-learning rules (what to optimize for)
+- Self-learning rules (what to optimize for — views, profile visits, link clicks)
+- **The 10x rule**: When a hook gets >10K views, create 5+ variations of it immediately
 
-### 4. UGC Script Templates
-Create 3 short UGC (User-Generated Content) scripts that could be read by a creator or used as voiceover. Each script should:
-- Be 15-30 seconds when spoken aloud (~40-80 words)
-- Feel authentic and conversational (not salesy)
-- Include a hook, a problem/solution, and a soft CTA
-- Be adaptable for TikTok, Instagram Reels, or YouTube Shorts
-- Target a specific persona relevant to the app
+### 6. UGC Script Templates
 
-### 5. ASO Keyword List
-Generate an expanded ASO (App Store Optimization) keyword list:
-- 20-30 high-intent keywords/phrases users would search for in the App Store
-- Mix of head terms (1-2 words, high volume) and long-tail (3-5 words, high intent)
-- Include competitor-adjacent terms (what users of competing apps search for)
-- Exclude generic terms that won't convert
+Create 3 short UGC scripts. Each should:
+- Be 15-30 seconds (~40-80 words)
+- Feel authentic and conversational
+- Include a hook adapted from competitor's proven hooks
+- Have a soft CTA
+- Specify the persona (busy parent, stressed freelancer, etc.)
+
+### 7. ASO Keyword List
+
+Generate an expanded ASO keyword list:
+- 20-30 keywords: mix of head terms and long-tail
+- Include competitor-adjacent terms (what users of the top competitor search for)
+- Include problem-based terms ("how to X", "best app for Y")
 
 ## Output Format
 
 ```json
 {
+  "competitor_strategy_notes": "1-2 sentences: what's the top competitor doing on TikTok that we're replicating?",
   "content_accounts": ["category1", "category2"],
   "primary_account": "category",
+  "content_angles": [
+    {"angle": "Educational expert", "persona": "description", "account": "primary/secondary"},
+    {"angle": "Relatable frustration", "persona": "description", "account": "secondary"},
+    {"angle": "Clean demo", "persona": "description", "account": "tertiary"}
+  ],
   "launch_plan": [
     {
       "day": 1,
+      "slot": "AM|PM",
       "platform": "tiktok|instagram|both",
       "format": "slideshow|video|reel|carousel",
-      "hook": "First 3 seconds / first line",
+      "angle": "which content angle",
+      "hook": "First 3 seconds / first line — state where this hook pattern came from",
       "content_description": "What the post shows",
       "caption": "Full caption with hashtags",
       "larry_image_prompt": "Prompt for Larry to generate visuals",
-      "cta": "Call to action text"
+      "cta": "Call to action (or 'none — sneaky CTA only')",
+      "competitor_inspiration": "Which competitor tactic this adapts (or 'trend data')"
     }
   ],
   "larry_config": {
     "posting_schedule": "2x daily at 9am and 7pm EST",
     "hook_patterns": [
-      "Pattern 1: Problem-agitate-solve",
-      "Pattern 2: Did you know...",
-      "Pattern 3: Stop doing X, do Y instead"
+      "Pattern 1 (from competitor): description",
+      "Pattern 2 (from trend data): description",
+      "Pattern 3: description"
     ],
+    "the_10x_rule": "When any hook gets >10K views, immediately generate 5 variations and schedule them",
     "optimization_rules": [
       "If hook gets >10K views but <2% profile visits → wrong audience, adjust targeting",
       "If hook gets <1K views → test different format (video vs slideshow)",
-      "If CTA click-through >5% → scale this hook pattern"
+      "If CTA click-through >5% → scale this hook pattern with 5+ variations",
+      "If Day 1-3 sneaky CTAs drive >100 profile visits → the curiosity hook is working, lean in",
+      "Kill any hook pattern that underperforms 3x in a row"
     ],
     "hashtag_strategy": {
       "primary": ["#appname", "#category"],
@@ -94,15 +151,16 @@ Generate an expanded ASO (App Store Optimization) keyword list:
     }
   },
   "kpis": {
-    "week1_target_views": 50000,
+    "week1_target_views": 100000,
+    "target_profile_visits_per_1000_views": 20,
     "target_installs_per_1000_views": 5,
-    "target_trial_conversion": "15%"
+    "target_trial_conversion": "15-25%"
   },
   "ugc_scripts": [
     {
       "title": "Script name/angle",
-      "persona": "Who is speaking (e.g. 'busy freelancer', 'anxious parent')",
-      "hook": "Opening line that grabs attention",
+      "persona": "Who is speaking",
+      "hook": "Opening line — adapted from competitor's proven hooks",
       "body": "Main content - problem, discovery, solution",
       "cta": "Soft call to action",
       "duration_seconds": 20,

@@ -40,15 +40,55 @@ class MarketingAgent(BaseAgent):
             except (json.JSONDecodeError, IOError):
                 pass
 
+        # Load research data (competitor marketing intel from Sola)
+        research_path = settings.outputs_dir / self.project.id / "research.json"
+        research_data = {}
+        if research_path.exists():
+            try:
+                with open(research_path) as f:
+                    research_data = json.load(f)
+            except (json.JSONDecodeError, IOError):
+                pass
+
+        # Build competitor intel section from research
+        competitor_intel = ""
+        if isinstance(research_data, dict):
+            apps = research_data.get("existing_apps", [])
+            if apps:
+                lines = ["## Competitor Marketing Intelligence (from Sola's research)\n"]
+                lines.append("These are the revenue-proven competitors. Study their tactics and adapt.\n")
+                for app in apps:
+                    name = app.get("name", "Unknown")
+                    mrr = app.get("estimated_mrr", "unknown")
+                    tiktok = app.get("tiktok_marketing", "")
+                    weaknesses = app.get("weaknesses", [])
+                    lines.append(f"### {name} (~{mrr} MRR)")
+                    if tiktok:
+                        lines.append(f"- **Their TikTok strategy**: {tiktok}")
+                    if weaknesses:
+                        lines.append(f"- **User complaints**: {', '.join(weaknesses[:3])}")
+                    lines.append("")
+                competitor_intel = "\n".join(lines)
+
         # Load prompt template
         template = load_prompt_template("marketing")
         if not template:
             return AgentResult(success=False, error="Marketing prompt not found")
 
+        # Inject trend intelligence if available
+        try:
+            from trend_spy.echo_bridge import get_trend_context_for_echo
+
+            trend_context = get_trend_context_for_echo()
+        except Exception:
+            trend_context = ""
+
         prompt = (
             template
             .replace("{one_pager_json}", json.dumps(one_pager, indent=2))
             .replace("{promo_json}", json.dumps(promo_data, indent=2))
+            .replace("{competitor_intel}", competitor_intel)
+            .replace("{trend_context}", trend_context)
         )
 
         self.log("Generating 7-day launch plan and Larry skill config")
