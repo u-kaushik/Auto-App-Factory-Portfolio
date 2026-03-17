@@ -1,4 +1,8 @@
-"""Phase 1: Research agent (Sola) - scans for pain points and market opportunities."""
+"""Phase 1: Research agent (Sola) - revenue-validated market research.
+
+Sola hunts for revenue-proven app niches, validates demand with 3-tier
+evidence, and gates bad ideas before they reach Archie.
+"""
 
 import json
 import logging
@@ -16,7 +20,7 @@ class ResearchAgent(BaseAgent):
     model = settings.routing_model
 
     async def execute(self) -> AgentResult:
-        self.log("Sola starting market research")
+        self.log("Sola starting revenue-validated market research")
 
         # Get the topic from the one-pager's initial research_findings, or use the project name
         topic = self.project.name
@@ -34,7 +38,7 @@ class ResearchAgent(BaseAgent):
         prompt = template.replace("{topic}", topic)
 
         self.log(f"Topic: {topic}")
-        self.log("Scanning pain points, App Store gaps, competitor weaknesses...")
+        self.log("Revenue hunting — Acquire.com, Sensor Tower, App Store rankings, proxy calcs...")
         self.log("Calling Claude — deep research in progress, updates every 10s...")
 
         try:
@@ -55,7 +59,7 @@ class ResearchAgent(BaseAgent):
         self.log("Response received — parsing research data...")
 
         # Parse the JSON response
-        research_data = self.parse_ai_json(response, expected_key="pain_points")
+        research_data = self.parse_ai_json(response, expected_key="revenue_validation")
 
         # Save research output
         output_path = settings.outputs_dir / self.project.id / "research.json"
@@ -63,7 +67,36 @@ class ResearchAgent(BaseAgent):
         with open(output_path, "w") as f:
             json.dump(research_data, f, indent=2)
 
-        # Update project state with initial research
+        # ── Revenue gate: reject if no revenue evidence found ──────────
+        if isinstance(research_data, dict):
+            rev = research_data.get("revenue_validation", {})
+            verdict = rev.get("verdict", "unproven")
+            demand = research_data.get("estimated_demand", "")
+            confidence = rev.get("confidence", "low")
+            top_competitor = rev.get("top_competitor", {})
+            comp_name = top_competitor.get("name", "unknown") if isinstance(top_competitor, dict) else str(top_competitor)
+            comp_mrr = top_competitor.get("estimated_mrr", "unknown") if isinstance(top_competitor, dict) else "unknown"
+
+            self.log(f"Revenue verdict: {verdict} | Confidence: {confidence} | Top competitor: {comp_name} (~{comp_mrr})")
+
+            if verdict == "unproven" or demand == "unproven":
+                reason = (
+                    f"No revenue evidence found for '{topic}'. "
+                    f"Sola could not find any competitor making significant money in this niche. "
+                    f"We only build in markets where competitors are already making money."
+                )
+                self.log(f"REJECTED: {reason}", "warning")
+                self.project.errors.append(f"Revenue gate: {reason}")
+                self.project.status = "failed"
+                self.save_state()
+                return AgentResult(
+                    success=False,
+                    error=f"Revenue gate failed: {reason}",
+                )
+
+            self.log(f"Revenue gate PASSED — {verdict} revenue in niche")
+
+        # Update project state with research findings
         if self.project.one_pager is None:
             from orchestrator.project_manager import OnePager
             self.project.one_pager = OnePager()
@@ -81,16 +114,12 @@ class ResearchAgent(BaseAgent):
             self.project.one_pager.competitive_landscape = json.dumps(
                 research_data.get("existing_apps", [])
             )
-            demand = research_data.get("estimated_demand", "")
-            competition = research_data.get("competition_level", "")
             concept = research_data.get("recommended_app_concept", "")
             if concept:
                 self.log(f"Concept: {concept}")
-            if demand and competition:
-                self.log(f"Demand: {demand} | Competition: {competition} | Pain points found: {len(pain_points)}")
 
         self.save_state()
-        self.log("Research complete — handing off to Archie for ideation")
+        self.log("Research validated — handing off to Archie for architecture")
 
         return AgentResult(
             success=True,

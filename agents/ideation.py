@@ -1,4 +1,9 @@
-"""Phase 2: Ideation & validation agent (Archie) - validates research and produces a one-pager."""
+"""Phase 2: Architecture agent (Archie) - produces the app blueprint from validated research.
+
+Archie receives revenue-validated research from Sola and produces the
+complete technical blueprint including monetization/paywall strategy.
+Sola handles the go/no-go revenue gate; Archie handles HOW to build.
+"""
 
 import json
 import logging
@@ -16,9 +21,9 @@ class IdeationAgent(BaseAgent):
     model = settings.routing_model
 
     async def execute(self) -> AgentResult:
-        self.log("Archie starting idea validation")
+        self.log("Archie starting app architecture blueprint")
 
-        # Load research output
+        # Load research output (already revenue-validated by Sola)
         research_path = settings.outputs_dir / self.project.id / "research.json"
         if not research_path.exists():
             return AgentResult(
@@ -41,7 +46,7 @@ class IdeationAgent(BaseAgent):
 
         prompt = template.replace("{research_json}", research_json)
 
-        self.log("Validating idea and generating one-pager")
+        self.log("Designing app architecture, paywall strategy, and technical spec")
 
         try:
             response = await run_api_session(
@@ -53,56 +58,62 @@ class IdeationAgent(BaseAgent):
         except Exception as e:
             return AgentResult(success=False, error=f"API call failed: {e}")
 
-        self.log_cost("Archie ideation")
+        self.log_cost("Archie architecture")
 
-        # Parse the validation response
-        validation_data = self.parse_ai_json(response, expected_key="validated")
-        if validation_data.get("_parse_failed"):
-            validation_data["validated"] = False
+        # Parse the blueprint response
+        blueprint = self.parse_ai_json(response, expected_key="app_name")
 
-        # Save one-pager output
+        # Save the one-pager / blueprint
         output_path = settings.outputs_dir / self.project.id / "one_pager.json"
         with open(output_path, "w") as f:
-            json.dump(validation_data, f, indent=2)
+            json.dump(blueprint, f, indent=2)
 
-        # Check if the idea was validated
-        validated = validation_data.get("validated", False)
-        if not validated:
-            reason = validation_data.get("rejection_reason", "Idea did not pass validation")
-            self.log(f"Idea rejected: {reason}", "warning")
-            self.project.errors.append(f"Idea rejected: {reason}")
-            self.project.status = "failed"
-            self.save_state()
-            return AgentResult(
-                success=False,
-                error=f"Idea rejected: {reason}",
-            )
+        # Also save monetization data separately (downstream agents expect monetization.json)
+        monetization = blueprint.get("monetization", {})
+        if monetization:
+            mon_path = settings.outputs_dir / self.project.id / "monetization.json"
+            # Flatten into the format Penny used to produce
+            mon_data = {
+                "strategy": monetization.get("strategy", "free_trial_7day"),
+                "pricing": monetization.get("pricing", {}),
+                "product_ids": monetization.get("product_ids", {}),
+                "paywall_trigger": monetization.get("paywall_trigger", "after_onboarding"),
+                "free_features": monetization.get("free_features", []),
+                "premium_features": monetization.get("premium_features", []),
+                "onboarding_screens": monetization.get("onboarding_screens", []),
+            }
+            with open(mon_path, "w") as f:
+                json.dump(mon_data, f, indent=2)
+            self.log(f"Monetization: {mon_data.get('strategy')} | Paywall: {mon_data.get('paywall_trigger')}")
 
-        # Update project state with validated one-pager
+        # Update project state
         from orchestrator.project_manager import OnePager
 
         one_pager = self.project.one_pager or OnePager()
         one_pager.research_findings = json.dumps(research_data)
 
-        if isinstance(validation_data, dict):
-            # Update the project name to the validated app name
-            app_name = validation_data.get("app_name", self.project.name)
+        if isinstance(blueprint, dict):
+            app_name = blueprint.get("app_name", self.project.name)
             self.project.name = app_name
 
-            one_pager.pain_points = validation_data.get("pain_points_addressed", one_pager.pain_points)
-            one_pager.target_user = validation_data.get("target_user", one_pager.target_user)
-            one_pager.monetization_strategy = validation_data.get("monetization_strategy", "")
+            one_pager.pain_points = blueprint.get("pain_points_addressed", one_pager.pain_points)
+            one_pager.target_user = blueprint.get("target_user", one_pager.target_user)
+            one_pager.monetization_strategy = monetization.get("strategy", "")
             one_pager.app_name_suggestions = [app_name]
 
-            features = validation_data.get("core_features", [])
+            features = blueprint.get("core_features", [])
             one_pager.features = [
                 f.get("name", str(f)) if isinstance(f, dict) else str(f)
                 for f in features
             ]
 
+            killer = blueprint.get("killer_feature", "")
+            if killer:
+                self.log(f"Killer feature: {killer}")
+
         self.project.one_pager = one_pager
         self.save_state()
-        self.log(f"Idea validated: {self.project.name}")
+        self.log(f"Blueprint ready: {self.project.name}")
 
         return AgentResult(
             success=True,

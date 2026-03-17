@@ -136,7 +136,7 @@ class ReviewerAgent(BaseAgent):
 
             return AgentResult(
                 success=True,
-                next_phase="monetization",
+                next_phase="app_store_prep",  # monetization now handled by Archie in ideation
                 artifacts=[str(output_path)],
             )
         else:
