@@ -77,8 +77,8 @@ async def auto_discover_ideas() -> None:
     """Sola autonomously scans the market and fills the queue with app opportunities."""
     from orchestrator.session import load_prompt_template, run_research_session
 
-    log_activity("system", "research", "info", "Sola scanning market for app opportunities...")
-    log_activity("system", "research", "info", "Web search enabled — scanning Reddit, App Store reviews, trending niches...")
+    log_activity("system", "research", "info", "Sola scanning market for revenue-proven app opportunities...")
+    log_activity("system", "research", "info", "Revenue-first scan — Acquire.com, Sensor Tower data, App Store rankings, indie dev revenue posts...")
 
     template = load_prompt_template("discovery")
     if not template:
@@ -86,15 +86,15 @@ async def auto_discover_ideas() -> None:
         log_activity("system", "research", "error", "Discovery prompt not found — skipping")
         return
 
-    log_activity("system", "research", "info", "Sola thinking... analysing market gaps and AI opportunities")
+    log_activity("system", "research", "info", "Sola hunting revenue signals — 3-tier validation (hard data → proxy calc → indirect signals)")
 
     try:
         response = await run_research_session(
             prompt=template,
             model=settings.routing_model,
-            max_tokens=2048,
+            max_tokens=4096,
             timeout=settings.agent_routing_timeout_seconds,
-            max_searches=5,
+            max_searches=10,
         )
     except Exception as e:
         logger.error(f"Discovery failed: {e}")

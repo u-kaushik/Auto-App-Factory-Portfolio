@@ -44,7 +44,7 @@ class ResearchAgent(BaseAgent):
                     model=self.model,
                     max_tokens=4096,
                     timeout=settings.agent_routing_timeout_seconds,
-                    max_searches=5,
+                    max_searches=10,
                 ),
                 message="Sola deep-diving market data",
             )

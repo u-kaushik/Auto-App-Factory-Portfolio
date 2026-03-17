@@ -125,8 +125,16 @@ class Settings(BaseSettings):
     apple_team_id: str = ""        # Apple Developer Team ID for code signing
     videogen_api_key: str = ""     # VideoGenAPI key for Higgsfield video generation
     videogen_api_url: str = "https://videogenapi.com/api/v1/generate"
+    apify_api_key: str = ""        # Apify fallback for TikTok scraping
+
+    # Trend Spy
+    trend_spy_enabled: bool = True
+    trend_spy_interval_hours: int = 4
+    trend_spy_videos_per_category: int = 5
+    trend_spy_vision_model: str = "claude-haiku-4-5"
 
     # Orchestrator
+    dispatcher_enabled: bool = True  # Set False to only run Trend Spy (no app builds)
     orchestrator_interval_seconds: int = 300
     max_active_projects: int = 5
 
@@ -178,6 +186,10 @@ class Settings(BaseSettings):
     @property
     def trending_audio_file(self) -> Path:
         return self.data_dir / "trending_audio.json"
+
+    @property
+    def tiktok_trends_dir(self) -> Path:
+        return self.data_dir / "tiktok_trends"
 
 
 settings = Settings()
