@@ -1,9 +1,10 @@
-"""Phase 10: Content Production agent (Grace) - generates media assets and seeds post queue.
+"""Phase 10: Content Production agent (Luna) - generates image/slideshow assets and seeds post queue.
 
-Reads Echo's marketing launch plan (marketing.json) and produces actual images/videos
+Reads Echo's marketing launch plan (marketing.json) and produces actual images
 for each post. TikTok slideshows (6 slides) are the primary format — backgrounds are
 AI-generated (text-free), then text is composited via Pillow for exact control.
 Seeds the post queue for human review before posting via Postiz.
+Video posts are delegated to Grace (promo_video phase).
 """
 
 import json
@@ -16,7 +17,7 @@ from agents.base import AgentResult, BaseAgent
 from config.settings import settings
 from orchestrator.dispatcher import register_agent
 from orchestrator.session import generate_image
-from tools.slideshow_builder import SlideSpec, SlideType, generate_slideshow, specs_from_echo
+from tools.slideshow_builder import generate_slideshow, specs_from_echo
 
 logger = logging.getLogger(__name__)
 
@@ -235,7 +236,7 @@ class ContentProductionAgent(BaseAgent):
         ]
 
     async def execute(self) -> AgentResult:
-        self.log("Grace starting content production — generating media assets")
+        self.log("Luna starting content production — generating media assets")
 
         # Load marketing.json
         mktg_path = settings.outputs_dir / self.project.id / "marketing.json"

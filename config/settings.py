@@ -96,11 +96,11 @@ AGENT_PERSONAS = {
         "color": "bg-lime-500",
     },
     "content_production": {
-        "name": "Grace",
+        "name": "Luna",
         "role": "Content Producer",
-        "avatar": "GR",
-        "image": "/static/img/avatars/Grace.png",
-        "color": "bg-violet-500",
+        "avatar": "LU",
+        "image": "/static/img/avatars/Luna.png",
+        "color": "bg-cyan-500",
     },
     "human": {
         "name": "Utkarsh",
