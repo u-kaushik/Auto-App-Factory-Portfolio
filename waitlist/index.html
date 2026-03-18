@@ -21,7 +21,6 @@
             overflow-x: hidden;
         }
 
-        /* Gradient accent */
         .accent-gradient {
             background: linear-gradient(135deg, #4F8EF7 0%, #7C5CFC 100%);
             -webkit-background-clip: text;
@@ -113,18 +112,9 @@
             transition: opacity 0.2s, transform 0.1s;
         }
 
-        .email-form button:hover {
-            opacity: 0.9;
-        }
-
-        .email-form button:active {
-            transform: scale(0.98);
-        }
-
-        .email-form button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
+        .email-form button:hover { opacity: 0.9; }
+        .email-form button:active { transform: scale(0.98); }
+        .email-form button:disabled { opacity: 0.5; cursor: not-allowed; }
 
         .form-note {
             font-size: 13px;
@@ -152,6 +142,79 @@
             color: #F87171;
             font-size: 14px;
             margin-bottom: 12px;
+        }
+
+        /* App screenshots */
+        .screenshots {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px 24px 60px;
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            overflow-x: auto;
+        }
+
+        .screenshots img {
+            width: 200px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 640px) {
+            .screenshots img { width: 160px; }
+        }
+
+        /* How it works */
+        .how-it-works {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 40px 24px 60px;
+        }
+
+        .section-title {
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .steps {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .step {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .step-number {
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            background: linear-gradient(135deg, #4F8EF7 0%, #7C5CFC 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .step-content h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .step-content p {
+            font-size: 14px;
+            color: #94A3B8;
+            line-height: 1.5;
         }
 
         /* Features */
@@ -214,9 +277,7 @@
             flex-wrap: wrap;
         }
 
-        .stat {
-            text-align: center;
-        }
+        .stat { text-align: center; }
 
         .stat-number {
             font-size: 28px;
@@ -227,6 +288,74 @@
         .stat-label {
             font-size: 13px;
             color: #64748B;
+        }
+
+        /* Urgency banner */
+        .urgency {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 0 24px 60px;
+            text-align: center;
+        }
+
+        .urgency-box {
+            padding: 24px;
+            background: linear-gradient(135deg, rgba(79, 142, 247, 0.08) 0%, rgba(124, 92, 252, 0.08) 100%);
+            border: 1px solid rgba(79, 142, 247, 0.2);
+            border-radius: 16px;
+        }
+
+        .urgency-box h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .urgency-box p {
+            font-size: 14px;
+            color: #94A3B8;
+            line-height: 1.5;
+        }
+
+        /* FAQ */
+        .faq {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 0 24px 60px;
+        }
+
+        .faq-item {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 20px 0;
+        }
+
+        .faq-item:last-child { border-bottom: none; }
+
+        .faq-q {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .faq-a {
+            font-size: 14px;
+            color: #94A3B8;
+            line-height: 1.6;
+        }
+
+        /* Bottom CTA */
+        .bottom-cta {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 0 24px 60px;
+            text-align: center;
+        }
+
+        .bottom-cta h2 {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 16px;
         }
 
         /* Footer */
@@ -242,6 +371,7 @@
     </style>
 </head>
 <body>
+    <!-- Hero -->
     <section class="hero">
         <div class="badge">Coming soon to the App Store</div>
         <h1>Know what you're signing <span class="accent-gradient">before you sign it</span></h1>
@@ -259,6 +389,42 @@
         </div>
     </section>
 
+    <!-- App Screenshots -->
+    <section class="screenshots">
+        <img src="screenshot_1.jpg" alt="ClauseGuard risk analysis — 3 red flags found with risk scores per clause" loading="lazy">
+        <img src="screenshot_2.jpg" alt="Detailed clause breakdown — original contract language with plain English translation" loading="lazy">
+        <img src="screenshot_3.jpg" alt="AI-generated counter-proposal ready to copy and paste" loading="lazy">
+    </section>
+
+    <!-- How It Works -->
+    <section class="how-it-works">
+        <h2 class="section-title">How it works</h2>
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Snap or upload your contract</h3>
+                    <p>Photograph a printed contract with your phone camera, or upload a PDF directly. Works with any contract type.</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Get your risk score in 15 seconds</h3>
+                    <p>AI scans every clause and rates it green, yellow, or red. See exactly which clauses need attention before you sign.</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Send counter-language to your client</h3>
+                    <p>For every red flag, get professional counter-language you can copy and paste into your reply. No lawyer needed.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features -->
     <section class="features">
         <div class="feature">
             <div class="feature-icon">&#x1F4F7;</div>
@@ -282,6 +448,7 @@
         </div>
     </section>
 
+    <!-- Social Proof -->
     <section class="social-proof">
         <div class="stat-row">
             <div class="stat">
@@ -299,6 +466,46 @@
         </div>
     </section>
 
+    <!-- Urgency -->
+    <section class="urgency">
+        <div class="urgency-box">
+            <h3>First 500 waitlist members get lifetime pricing</h3>
+            <p>Lock in the early-adopter rate forever. No price increases, ever. We're building this for freelancers, not law firms.</p>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq">
+        <h2 class="section-title">Questions</h2>
+        <div class="faq-item">
+            <div class="faq-q">Is this actually accurate?</div>
+            <div class="faq-a">ClauseGuard uses the same AI that powers legal research tools used by actual law firms. It catches the clauses that most freelancers miss — non-competes, IP grabs, kill fees, auto-renewals. It won't replace a lawyer for a $500K deal, but for your $5K freelance gig? It's more than enough.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">What types of contracts does it work with?</div>
+            <div class="faq-a">Freelance agreements, NDAs, service contracts, work-for-hire agreements, consulting contracts, and retainer agreements. Basically any contract between a freelancer and a client.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">How much will it cost?</div>
+            <div class="faq-a">We're targeting $10/month for unlimited scans. Enterprise tools that do the same thing charge $200+/month. Waitlist members lock in a discounted rate for life.</div>
+        </div>
+        <div class="faq-item">
+            <div class="faq-q">When does it launch?</div>
+            <div class="faq-a">We're in the final build phase. Waitlist members get early access as soon as the beta is ready. Join now and you'll be first to know.</div>
+        </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="bottom-cta">
+        <h2>Don't sign another contract <span class="accent-gradient">without checking first</span></h2>
+        <div class="form-wrapper">
+            <form class="email-form" onsubmit="return handleSubmit(event)">
+                <input type="email" placeholder="your@email.com" required autocomplete="email" class="bottom-email">
+                <button type="submit" class="bottom-btn">Join waitlist</button>
+            </form>
+        </div>
+    </section>
+
     <footer>
         &copy; 2026 ClauseGuard. Built for freelancers, by freelancers.
     </footer>
@@ -309,8 +516,10 @@
 
     async function handleSubmit(e) {
         e.preventDefault();
-        const email = document.getElementById('emailInput').value.trim();
-        const btn = document.getElementById('submitBtn');
+        const form = e.target;
+        const emailEl = form.querySelector('input[type="email"]');
+        const btn = form.querySelector('button[type="submit"]');
+        const email = emailEl.value.trim();
         const successEl = document.getElementById('successMsg');
         const errorEl = document.getElementById('errorMsg');
 
@@ -320,7 +529,6 @@
         btn.textContent = 'Joining...';
         errorEl.style.display = 'none';
 
-        // Detect source from URL params
         const params = new URLSearchParams(window.location.search);
         const source = params.get('src') || 'direct';
 
@@ -339,16 +547,19 @@
             if (resp.ok || resp.status === 201) {
                 successEl.style.display = 'block';
                 document.getElementById('waitlistForm').style.display = 'none';
+                form.style.display = 'none';
             } else if (resp.status === 409) {
                 successEl.textContent = "You're already on the list! We'll be in touch soon.";
                 successEl.style.display = 'block';
                 document.getElementById('waitlistForm').style.display = 'none';
+                form.style.display = 'none';
             } else {
                 const data = await resp.json().catch(() => ({}));
                 if (data.message && data.message.includes('duplicate')) {
                     successEl.textContent = "You're already on the list! We'll be in touch soon.";
                     successEl.style.display = 'block';
                     document.getElementById('waitlistForm').style.display = 'none';
+                    form.style.display = 'none';
                 } else {
                     throw new Error(data.message || 'Something went wrong');
                 }
