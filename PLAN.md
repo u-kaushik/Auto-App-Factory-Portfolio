@@ -107,10 +107,10 @@ Only scrapes categories relevant to active projects' `app_store_category` (from 
 
 ## Blocked: Apple Developer Membership
 
-Purchased Friday evening (Order W1376829344, utkarshfk@icloud.com). Status: **Pending** (up to 48h processing).
+Purchased Friday evening (Order W1376829344, utkarshfk@icloud.com). Status: **Active** (Team ID: 43HDRPSGZ8).
 
-Once activated, we need:
-1. **Team ID** from developer.apple.com/account
+Remaining setup:
+1. ~~**Team ID** from developer.apple.com/account~~ → `43HDRPSGZ8`
 2. **Distribution Certificate** — create in Keychain Access, upload CSR to Apple
 3. **App ID** — register `com.utkarshkaushik.clauseguard`
 4. **Provisioning Profile** — App Store distribution profile for ClauseGuard

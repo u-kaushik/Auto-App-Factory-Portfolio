@@ -122,7 +122,7 @@ class Settings(BaseSettings):
     youtube_api_key: str = ""      # For Sola research (trending niches, App Store reviews)
     github_pat: str = ""           # For creating private repos for generated apps
     github_owner: str = "u-kaushik"  # GitHub username for repo creation
-    apple_team_id: str = ""        # Apple Developer Team ID for code signing
+    apple_team_id: str = "43HDRPSGZ8"  # Apple Developer Team ID for code signing
     videogen_api_key: str = ""     # VideoGenAPI key for Higgsfield video generation
     videogen_api_url: str = "https://videogenapi.com/api/v1/generate"
     apify_api_key: str = ""        # Apify fallback for TikTok scraping
