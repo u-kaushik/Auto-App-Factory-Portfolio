@@ -1,4 +1,8 @@
-"""Weekly pattern aggregation: count hook styles, formats, CTAs → AI summary."""
+"""Weekly pattern aggregation: count hook styles, CTAs, aesthetics → AI summary.
+
+Focused on slideshow marketing: which hooks stop the scroll, which CTAs drive
+action, which aesthetics work for backgrounds. No video format tracking.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +29,7 @@ def _current_week() -> str:
 
 
 async def generate_weekly_patterns(category: str) -> WeeklyPatterns | None:
-    """Aggregate a week of video analyses into actionable pattern summary."""
+    """Aggregate a week of caption analyses into actionable slideshow patterns."""
     today = date.today()
     analyses: list[VideoAnalysis] = []
 
@@ -44,9 +48,8 @@ async def generate_weekly_patterns(category: str) -> WeeklyPatterns | None:
         logger.info(f"Not enough analyses for {category} ({len(analyses)}), skipping patterns")
         return None
 
-    # Aggregate stats
+    # Aggregate stats (slideshow-relevant only: hooks, CTAs, aesthetics)
     hook_counter = Counter(a.hook_style for a in analyses if a.hook_style)
-    format_counter = Counter(a.visual_format for a in analyses if a.visual_format)
     cta_counter = Counter(a.cta_style for a in analyses if a.cta_style)
     aesthetic_counter = Counter(a.aesthetic for a in analyses if a.aesthetic)
 
@@ -59,24 +62,29 @@ async def generate_weekly_patterns(category: str) -> WeeklyPatterns | None:
         ]
 
     top_hooks = _to_pct_list(hook_counter)
-    top_formats = _to_pct_list(format_counter)
     top_ctas = _to_pct_list(cta_counter)
     top_aesthetics = [k for k, _ in aesthetic_counter.most_common(3)]
 
-    # Generate AI prose summary
+    # Collect text overlay examples for slideshow inspiration
+    overlay_examples = []
+    for a in analyses:
+        if a.text_overlays:
+            overlay_examples.extend(a.text_overlays[:2])
+
+    # Generate AI prose summary (slideshow-focused)
     stats_text = f"""Category: {category.replace('_', ' ').title()}
-Videos analyzed: {total}
+Posts analyzed: {total}
 Top hook styles: {', '.join(f"{h['style']} ({h['pct']}%)" for h in top_hooks)}
-Top visual formats: {', '.join(f"{f['style']} ({f['pct']}%)" for f in top_formats)}
 Top CTA styles: {', '.join(f"{c['style']} ({c['pct']}%)" for c in top_ctas)}
 Trending aesthetics: {', '.join(top_aesthetics)}
+Text overlay examples: {', '.join(f'"{t}"' for t in overlay_examples[:6])}
 
 Example winning strategies:
 {chr(10).join(f"- {a.overall_strategy}" for a in analyses[:5] if a.overall_strategy)}"""
 
     try:
         summary = await run_api_session(
-            prompt=f"""Based on this TikTok trend analysis data, write a concise 2-3 sentence summary of what's working in this category right now. Then list 3 actionable insights for a marketer creating content in this space.
+            prompt=f"""Based on this TikTok trend analysis data, write a concise 2-3 sentence summary of what's working in this category. Focus on insights useful for creating TikTok slideshow/carousel posts (6 portrait slides with text overlays). Then list 3 actionable insights for slideshow content.
 
 {stats_text}
 
@@ -103,7 +111,7 @@ Return JSON:
         category=category,
         generated_at=now_iso(),
         top_hook_styles=top_hooks,
-        top_visual_formats=top_formats,
+        top_visual_formats=[],  # no longer tracked — slideshow-only pipeline
         top_cta_styles=top_ctas,
         trending_aesthetics=top_aesthetics,
         summary=parsed.get("summary", ""),
@@ -116,6 +124,6 @@ Return JSON:
     top_hook = top_hooks[0]["style"].replace("_", " ") if top_hooks else "unknown"
     log_activity("system", "research", "info",
                  f"Sola identified {cat_name} patterns — top hook: {top_hook}, "
-                 f"{total} videos analyzed")
+                 f"{total} captions analyzed")
 
     return patterns

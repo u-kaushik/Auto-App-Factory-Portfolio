@@ -1,5 +1,6 @@
 """APScheduler setup for the 5-minute orchestrator tick."""
 
+import asyncio
 import logging
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -36,6 +37,22 @@ async def trend_tick() -> None:
         logger.info(f"Trend tick complete: {summary}")
     except Exception:
         logger.exception("Trend tick failed")
+
+async def yt_watcher_tick() -> None:
+    """Daily check for new videos on watched YouTube channels."""
+    logger.info("=== YouTube Watcher tick ===")
+    try:
+        from tools.yt_channel_watcher import check_and_ingest
+
+        # Run sync ingestion in thread pool to avoid blocking the event loop
+        loop = asyncio.get_event_loop()
+        results = await loop.run_in_executor(None, check_and_ingest)
+        total_new = sum(r["new"] for r in results.values())
+        total_ingested = sum(r["ingested"] for r in results.values())
+        logger.info(f"YT watcher: {total_new} new, {total_ingested} ingested")
+    except Exception:
+        logger.exception("YouTube watcher tick failed")
+
 
 _scheduler: AsyncIOScheduler | None = None
 
@@ -82,6 +99,15 @@ def start_scheduler() -> AsyncIOScheduler:
             name="Postiz Auto-Post",
             max_instances=1,
         )
+
+    # YouTube channel watcher — daily check for new videos
+    _scheduler.add_job(
+        yt_watcher_tick,
+        trigger=IntervalTrigger(hours=24),
+        id="yt_watcher_tick",
+        name="YouTube Channel Watcher",
+        max_instances=1,
+    )
 
     _scheduler.start()
     logger.info(

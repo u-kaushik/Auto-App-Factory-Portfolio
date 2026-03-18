@@ -1,4 +1,9 @@
-"""Pydantic models for the TikTok Trend Spy Engine."""
+"""Pydantic models for the TikTok Trend Spy Engine.
+
+Analysis is caption-only (no video download/vision). Fields like visual_format,
+scene_count, editing_pace, frames_analyzed are kept for backward compatibility
+with stored data but are no longer populated by the analyzer.
+"""
 
 from __future__ import annotations
 
@@ -29,7 +34,7 @@ class TrendVideo(BaseModel):
 
 
 class VideoAnalysis(BaseModel):
-    """Claude Vision analysis of a viral TikTok video."""
+    """Caption-based analysis of a viral TikTok post's marketing strategy."""
 
     video_id: str
     analyzed_at: str = ""

@@ -60,10 +60,10 @@ class PromoVideoAgent(BaseAgent):
         if not template:
             return AgentResult(success=False, error="Promo video prompt not found")
 
-        # Inject TikTok trend intelligence so Grace knows what's working
+        # Inject TikTok trend intelligence (slideshow-focused)
         try:
-            from trend_spy.echo_bridge import get_trend_context_for_grace
-            trend_context = get_trend_context_for_grace()
+            from trend_spy.echo_bridge import get_trend_context_for_echo
+            trend_context = get_trend_context_for_echo()
         except Exception:
             trend_context = ""
 
