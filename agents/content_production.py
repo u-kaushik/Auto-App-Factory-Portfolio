@@ -160,30 +160,52 @@ class ContentProductionAgent(BaseAgent):
             return {}
 
     def _slideshow_bg_prompt(self, slide_type: str, content_desc: str,
-                             palette: dict) -> str:
-        """Build a text-free background image prompt for a slideshow slide."""
-        bg = palette.get("background_primary", "#0F1B2D")
-        accent = palette.get("accent_primary", "#4F8EF7")
+                             palette: dict, headline: str = "",
+                             subtext: str = "") -> str:
+        """Build a text-free background image prompt for a slideshow slide.
+
+        Every slide gets a real cinematic photo — no plain backgrounds or gradients.
+        TikTok carousels with real photos on every slide get 1.9x more likes
+        and 2.9x more comments than those with graphic-only slides.
+        """
         mode = palette.get("mode", "dark")
+        # Use headline + subtext to inform the photo subject
+        slide_context = headline or content_desc
+        if subtext:
+            slide_context = f"{slide_context} — {subtext}"
+
+        # Composition rule: subjects in lower half, upper third clear for text overlay.
+        # This prevents text from covering people's faces.
+        composition = (
+            "COMPOSITION: subject positioned in center-lower portion of frame, "
+            "upper third of image has negative space, sky, ceiling, or blurred background "
+            "— leave headroom clear for text overlay. "
+        )
 
         if slide_type == "hook":
             return (
-                f"Dramatic cinematic photograph related to: {content_desc}. "
+                f"Dramatic cinematic photograph related to: {slide_context}. "
                 f"Portrait 2:3 ratio, moody {mode} tones, shallow depth of field, "
-                f"emotional lighting. NO TEXT, NO WORDS, NO LETTERS, NO NUMBERS."
+                f"emotional lighting, editorial quality. "
+                f"{composition}"
+                f"NO TEXT, NO WORDS, NO LETTERS, NO NUMBERS."
             )
         elif slide_type == "cta":
             return (
                 f"Lifestyle photo of a person smiling while using a phone, "
                 f"portrait 2:3, warm inviting lighting, {mode} mode color tones, "
-                f"clean modern setting. NO TEXT, NO WORDS, NO LETTERS, NO NUMBERS."
+                f"clean modern setting, editorial quality. "
+                f"{composition}"
+                f"NO TEXT, NO WORDS, NO LETTERS, NO NUMBERS."
             )
         else:
-            # Value slides — abstract gradient
+            # Value slides — real contextual photos, NOT gradients
             return (
-                f"Abstract gradient background, portrait 2:3 ratio, "
-                f"{bg} to {accent} soft mesh gradient, subtle geometric shapes, "
-                f"clean modern {mode} aesthetic, professional app marketing. "
+                f"Cinematic lifestyle photograph related to: {slide_context}. "
+                f"Portrait 2:3 ratio, {mode} moody tones, shallow depth of field, "
+                f"professional editorial photography, warm lighting, "
+                f"slightly dark background for text readability. "
+                f"{composition}"
                 f"NO TEXT, NO WORDS, NO LETTERS, NO NUMBERS."
             )
 
@@ -207,7 +229,11 @@ class ContentProductionAgent(BaseAgent):
         bg_paths: list[Path] = []
         for j, slide in enumerate(slides_data):
             slide_type = slide.get("type", "value")
-            prompt = self._slideshow_bg_prompt(slide_type, content_desc, palette)
+            prompt = self._slideshow_bg_prompt(
+                slide_type, content_desc, palette,
+                headline=slide.get("headline", ""),
+                subtext=slide.get("subtext", ""),
+            )
             self.log(f"  Generating background {j + 1}/{len(slides_data)}")
             try:
                 img_bytes = await generate_image(prompt, size="1024x1792")

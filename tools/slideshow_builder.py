@@ -212,11 +212,9 @@ def composite_slide(
             )
 
     elif spec.slide_type == SlideType.CTA:
-        # CTA: centered with emphasis
+        # CTA: upper-third like other slides — avoids covering faces in center
         headline_lines = wrap_text(spec.headline, headline_font, max_text_width)
-        line_heights = [headline_font.getbbox(l)[3] - headline_font.getbbox(l)[1] for l in headline_lines]
-        total_height = sum(line_heights) + 20 * (len(headline_lines) - 1)
-        y_start = (SLIDE_HEIGHT - total_height) // 2 - 60  # slightly above center
+        y_start = TEXT_MARGIN_TOP + 40
         y_after = _draw_centered_text_block(
             draw, headline_lines, headline_font, y_start, SLIDE_WIDTH,
             fill=spec.text_color, outline_fill=spec.outline_color,

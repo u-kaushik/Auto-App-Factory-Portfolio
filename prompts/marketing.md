@@ -60,6 +60,16 @@ All TikTok posts MUST use `"format": "slideshow"` with a `slides` array. This is
 - Subtext: optional, 3-8 words, adds context below headline
 - Every slide must stand alone — users swipe at their own pace
 
+**TikTok Carousel Visual Rules (critical for engagement):**
+- EVERY slide gets a real cinematic/lifestyle photo background — NEVER use plain colors, gradients, or abstract graphics
+- Carousels with real photos get 1.9x more likes and 2.9x more comments than video
+- First slide = thumbnail in feed. It MUST be a scroll-stopping photo
+- Visual consistency: all slides should share similar color grading, mood, and lighting
+- Text complements the photo — large bold headline with dark outline for readability
+- Each slide's photo should relate to that slide's content (e.g. "risk score" → close-up of a traffic light or warning sign)
+- For the `content_description` field, describe the VISUAL SCENE for each slide — this guides background image generation
+- The mood should be slightly dark/moody for text readability (white text on dark photos)
+
 **Week 1: The Launch Sequence**
 - Day 1 AM: Problem/pain point hook (no product mention) — adapted from competitor's top-performing angle
 - Day 1 PM: "POV: you're still doing X the hard way" — relatable scenario
