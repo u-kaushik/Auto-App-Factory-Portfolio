@@ -74,7 +74,7 @@ def get_trend_context_for_echo(target_categories: list[str] | None = None) -> st
                 hooks = ", ".join(
                     f"{h['style']} ({h['pct']}%)" for h in patterns.top_hook_styles[:3]
                 )
-                lines.append(f"- **Winning hooks**: {hooks}")
+                lines.append(f"- **Text/caption hooks**: {hooks}")
             if patterns.top_cta_styles:
                 ctas = ", ".join(
                     f"{c['style']} ({c['pct']}%)" for c in patterns.top_cta_styles[:3]

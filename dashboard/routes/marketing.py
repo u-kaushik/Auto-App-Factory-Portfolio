@@ -12,9 +12,68 @@ from fastapi.templating import Jinja2Templates
 
 from config.settings import settings
 from orchestrator.project_manager import list_projects
+from trend_spy.backends import CATEGORIES
+from trend_spy.collector import APP_STORE_TO_TREND
+from trend_spy.storage import load_index, load_latest_snapshot, load_weekly_patterns
 
 router = APIRouter()
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
+
+# Category display metadata (moved from trends.py)
+CATEGORY_META = {
+    "health_fitness": {"name": "Health & Fitness", "color": "rose", "icon": "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"},
+    "home_lifestyle": {"name": "Home & Lifestyle", "color": "amber", "icon": "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"},
+    "productivity": {"name": "Productivity", "color": "blue", "icon": "M13 10V3L4 14h7v7l9-11h-7z"},
+    "personal_finance": {"name": "Personal Finance", "color": "emerald", "icon": "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"},
+    "tech_apps": {"name": "Tech & Apps", "color": "violet", "icon": "M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"},
+    "food_cooking": {"name": "Food & Cooking", "color": "orange", "icon": "M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"},
+    "gardening": {"name": "Gardening", "color": "green", "icon": "M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"},
+}
+
+
+def _get_project_trend_categories(project_id: str) -> list[str]:
+    """Get TrendSpy categories relevant to a project's App Store category."""
+    op_path = settings.outputs_dir / project_id / "one_pager.json"
+    if not op_path.exists():
+        return []
+    try:
+        with open(op_path) as f:
+            data = json.load(f)
+        app_cat = data.get("app_store_category", "")
+        if not app_cat:
+            return []
+        # Handle compound values like "Lifestyle (primary) / Shopping (secondary)"
+        primary = app_cat.split("(")[0].strip().split("/")[0].strip()
+        return APP_STORE_TO_TREND.get(primary, [])
+    except (json.JSONDecodeError, IOError):
+        return []
+
+
+def _load_slideshow_intel() -> dict:
+    """Load TrendSpy patterns for the Strategy & Intel tab. No per-video data."""
+    try:
+        index = load_index()
+        categories_data = []
+        for cat in CATEGORIES:
+            snapshot = load_latest_snapshot(cat)
+            patterns = load_weekly_patterns(cat)
+            meta = CATEGORY_META.get(cat, {"name": cat, "color": "gray", "icon": ""})
+            categories_data.append({
+                "id": cat,
+                "name": meta["name"],
+                "color": meta["color"],
+                "icon": meta["icon"],
+                "video_count": len(snapshot.videos) if snapshot else 0,
+                "patterns": patterns.model_dump() if patterns else None,
+                "top_hashtags": snapshot.top_hashtags[:10] if snapshot else [],
+                "top_sounds": snapshot.top_sounds[:5] if snapshot else [],
+            })
+        return {
+            "trend_index": index.model_dump(),
+            "trend_categories": categories_data,
+        }
+    except Exception:
+        return {"trend_index": {}, "trend_categories": []}
 
 
 def _now_iso() -> str:
@@ -173,8 +232,13 @@ async def gtm_page(request: Request, project_id: str = ""):
                             "est_cost": 0.05 if is_video else 0.02,
                         })
 
-    return templates.TemplateResponse("marketing.html", {
-        "request": request,
+    # Load slideshow intelligence (TrendSpy patterns — cross-project)
+    slideshow_intel = _load_slideshow_intel()
+
+    # Determine which TrendSpy categories are relevant to the selected project
+    project_trend_cats = _get_project_trend_categories(selected_id) if selected_id else []
+
+    return templates.TemplateResponse(request, name="marketing.html", context={
         "gtm_projects": gtm_projects,
         "selected": selected,
         "selected_id": selected_id,
@@ -183,6 +247,8 @@ async def gtm_page(request: Request, project_id: str = ""):
         "trending_audio": trending_audio,
         "content_assets": content_assets,
         "aso_keywords": aso_keywords,
+        "project_trend_cats": project_trend_cats,
+        **slideshow_intel,
     })
 
 

@@ -37,7 +37,7 @@ def register_agent(phase: str, agent_cls: type[BaseAgent]) -> None:
 def _load_all_agents() -> None:
     """Import all agent modules to trigger registration."""
     from agents import research, ideation, builder, reviewer
-    from agents import monetization, visual_identity, app_store_prep, promo_video, marketing
+    from agents import monetization, visual_identity, app_store_prep, marketing
     from agents import content_production
 
 
@@ -170,7 +170,7 @@ async def dispatch_all() -> list[tuple[str, Optional[AgentResult]]]:
     # Get all active projects FIRST — they take priority over discovery
     projects = list_active_projects()
     work_phases = {"research", "ideation", "build", "review", "monetization",
-                   "visual_identity", "app_store_prep", "promo_video", "marketing",
+                   "visual_identity", "app_store_prep", "marketing",
                    "content_production"}
     has_work = any(p.current_phase in work_phases for p in projects)
 

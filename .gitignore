@@ -28,5 +28,8 @@ outputs/
 .DS_Store
 Thumbs.db
 
+# Apple Developer certs & keys (sensitive)
+certs/
+
 # Local Netlify folder
 .netlify

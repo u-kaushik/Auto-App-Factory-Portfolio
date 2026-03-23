@@ -50,8 +50,7 @@ async def projects_list(request: Request):
             "icon_url": icon_url,
         })
 
-    return templates.TemplateResponse("projects.html", {
-        "request": request,
+    return templates.TemplateResponse(request, name="projects.html", context={
         "projects_json": json.dumps(projects_json),
     })
 
@@ -242,8 +241,7 @@ async def project_detail(request: Request, project_id: str):
     if one_pager_data:
         tagline = one_pager_data.get("tagline", "") or one_pager_data.get("description", "")
 
-    return templates.TemplateResponse("project_detail.html", {
-        "request": request,
+    return templates.TemplateResponse(request, name="project_detail.html", context={
         "project": project,
         "project_slug": slugify(project.name),
         "progress": phase_progress(project.current_phase, project.status),

@@ -55,7 +55,7 @@ def _enrich_entry(line: str) -> str:
 @router.get("/feed")
 async def feed_page(request: Request):
     """Live feed page."""
-    return templates.TemplateResponse("feed.html", {"request": request})
+    return templates.TemplateResponse(request, name="feed.html")
 
 
 @router.websocket("/ws/feed")

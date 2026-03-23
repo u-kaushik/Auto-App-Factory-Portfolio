@@ -26,22 +26,23 @@ logger = logging.getLogger(__name__)
 # Map App Store categories → TrendSpy scraping categories
 APP_STORE_TO_TREND = {
     "Productivity": ["productivity", "tech_apps"],
-    "Business": ["productivity", "finance"],
-    "Finance": ["finance"],
-    "Health & Fitness": ["health_wellness"],
-    "Education": ["education"],
-    "Lifestyle": ["lifestyle"],
+    "Business": ["productivity", "personal_finance"],
+    "Finance": ["personal_finance"],
+    "Health & Fitness": ["health_fitness"],
+    "Education": ["productivity", "tech_apps"],
+    "Lifestyle": ["home_lifestyle"],
     "Utilities": ["tech_apps"],
-    "Entertainment": ["lifestyle"],
-    "Social Networking": ["lifestyle", "tech_apps"],
+    "Entertainment": ["home_lifestyle"],
+    "Social Networking": ["home_lifestyle", "tech_apps"],
     "Food & Drink": ["food_cooking"],
-    "Shopping": ["lifestyle", "finance"],
-    "Travel": ["lifestyle"],
-    "Medical": ["health_wellness"],
+    "Shopping": ["home_lifestyle", "personal_finance"],
+    "Travel": ["home_lifestyle"],
+    "Medical": ["health_fitness"],
     "Weather": ["tech_apps"],
     "Navigation": ["tech_apps"],
-    "Reference": ["education"],
-    "Sports": ["health_wellness"],
+    "Reference": ["productivity", "tech_apps"],
+    "Sports": ["health_fitness"],
+    "Gardening": ["gardening"],
 }
 
 
@@ -269,7 +270,7 @@ async def collect_trends() -> dict:
 
             # Analyze top videos (sorted by views across all categories)
             new_videos_for_analysis.sort(key=lambda v: v.views, reverse=True)
-            to_analyze = new_videos_for_analysis[:20]  # cap at 20 per run (wider for training)
+            to_analyze = new_videos_for_analysis[:50]  # bumped for faster backlog clearance
             analyzed = await analyze_batch(to_analyze)
             summary["analyzed"] = analyzed
         except Exception as e:

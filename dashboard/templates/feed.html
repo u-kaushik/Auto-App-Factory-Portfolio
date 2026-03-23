@@ -20,7 +20,7 @@
             }">
                 <!-- Line 1: Timestamp, Agent avatar + name, Project name -->
                 <div class="flex items-center space-x-2">
-                    <span class="text-xs text-gray-400 font-mono shrink-0" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
+                    <span class="text-xs text-gray-400 font-mono shrink-0" x-text="entry.ts ? formatTs(entry.ts) : ''"></span>
                     <img :src="agentImage(entry.phase)" :alt="agentName(entry.phase)"
                          class="w-5 h-5 rounded-full object-cover shrink-0">
                     <span class="text-sm font-semibold shrink-0" :class="{
@@ -58,9 +58,8 @@ function feedData() {
         review: { name: 'Iris', image: '/static/img/avatars/Iris.png' },
         monetization: { name: 'Penny', image: '/static/img/avatars/Penny.png' },
         app_store_prep: { name: 'Echo', image: '/static/img/avatars/Echo.png' },
-        promo_video: { name: 'Grace', image: '/static/img/avatars/Grace.png' },
         marketing: { name: 'Echo', image: '/static/img/avatars/Echo.png' },
-        content_production: { name: 'Grace', image: '/static/img/avatars/Grace.png' },
+        content_production: { name: 'Luna', image: '/static/img/avatars/Luna.png' },
         devops: { name: 'Dash', image: '/static/img/avatars/Dash.png' },
         finance: { name: 'Penny', image: '/static/img/avatars/Penny.png' },
         human: { name: 'Utkarsh', image: '/static/img/avatars/Utkarsh.png' },
@@ -79,6 +78,10 @@ function feedData() {
         agentName(phase) { return (agents[phase] || defaultAgent).name; },
         agentImage(phase) { return (agents[phase] || defaultAgent).image; },
         prettyPhase(phase) { return prettify(phase); },
+        formatTs(ts) {
+            const d = ts.substring(8, 10) + '/' + ts.substring(5, 7);
+            return d + ' ' + ts.substring(11, 19);
+        },
         formatMessage(entry) {
             if (entry.message) return entry.message;
             // Avoid raw JSON dump — extract useful fields

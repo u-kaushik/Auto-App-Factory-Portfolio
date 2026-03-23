@@ -65,7 +65,6 @@ PHASES = [
     "review",
     "monetization",
     "app_store_prep",
-    "promo_video",
     "marketing",
     "content_production",
     "completed",

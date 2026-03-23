@@ -135,7 +135,7 @@ class Settings(BaseSettings):
 
     # Trend Spy
     trend_spy_enabled: bool = True
-    trend_spy_interval_hours: int = 2
+    trend_spy_interval_hours: int = 24
     trend_spy_videos_per_category: int = 12  # wider net for agent training
     trend_spy_vision_model: str = "claude-haiku-4-5"
 

@@ -105,9 +105,9 @@ def _short_date(iso_str: str) -> str:
 
 # Register filter on ALL Jinja2 environments used by routers
 def _register_filters():
-    from dashboard.routes import dashboard as _dash, projects as _proj, feed as _feed, marketing as _mktg, trends as _trends
+    from dashboard.routes import dashboard as _dash, projects as _proj, feed as _feed, marketing as _mktg
     from dashboard.utils import prettify
-    for mod in (_dash, _proj, _feed, _mktg, _trends):
+    for mod in (_dash, _proj, _feed, _mktg):
         env = mod.templates.env
         env.filters["shortdate"] = _short_date
         env.filters["prettify"] = prettify

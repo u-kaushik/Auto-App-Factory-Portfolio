@@ -373,7 +373,7 @@
                         <div class="py-1.5 border-b border-gray-50">
                             <!-- Line 1: Timestamp, Agent avatar + name, Phase -->
                             <div class="flex items-center space-x-1.5">
-                                <span class="text-gray-400 font-mono shrink-0" x-text="entry.ts ? entry.ts.substring(11, 19) : ''"></span>
+                                <span class="text-gray-400 font-mono shrink-0" x-text="entry.ts ? entry.ts.substring(8, 10) + '/' + entry.ts.substring(5, 7) + ' ' + entry.ts.substring(11, 19) : ''"></span>
                                 <img :src="agentImage(entry.phase)" :alt="agentName(entry.phase)" class="w-4 h-4 rounded-full object-cover shrink-0">
                                 <span class="font-semibold shrink-0" :class="{
                                     'text-red-500': entry.level === 'error' || entry.event === 'error',
@@ -432,10 +432,9 @@ function dashboardApp() {
         review: { name: 'Iris', avatar: 'IR', image: '/static/img/avatars/Iris.png', color: 'bg-emerald-500' },
         monetization: { name: 'Penny', avatar: 'PE', image: '/static/img/avatars/Penny.png', color: 'bg-lime-500' },
         app_store_prep: { name: 'Echo', avatar: 'EC', image: '/static/img/avatars/Echo.png', color: 'bg-pink-500' },
-        promo_video: { name: 'Grace', avatar: 'GR', image: '/static/img/avatars/Grace.png', color: 'bg-violet-500' },
         devops: { name: 'Dash', avatar: 'DA', image: '/static/img/avatars/Dash.png', color: 'bg-orange-500' },
         marketing: { name: 'Echo', avatar: 'EC', image: '/static/img/avatars/Echo.png', color: 'bg-pink-500' },
-        content_production: { name: 'Grace', avatar: 'GR', image: '/static/img/avatars/Grace.png', color: 'bg-violet-500' },
+        content_production: { name: 'Luna', avatar: 'LU', image: '/static/img/avatars/Luna.png', color: 'bg-fuchsia-500' },
         finance: { name: 'Penny', avatar: 'PE', image: '/static/img/avatars/Penny.png', color: 'bg-lime-500' },
         human: { name: 'Utkarsh', avatar: 'UK', image: '/static/img/avatars/Utkarsh.png', color: 'bg-slate-700' },
     };
