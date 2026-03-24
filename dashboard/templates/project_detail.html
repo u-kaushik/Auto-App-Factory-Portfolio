@@ -94,11 +94,11 @@
 </div>
 
 <!-- Overview Tab -->
-<div x-show="activeTab === 'overview'">
+<div x-show="activeTab === 'overview'" class="space-y-6">
 
 <!-- App Screens Preview -->
 {% if screen_previews %}
-<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mb-6">
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
     <div class="flex items-center justify-between mb-4">
         <h2 class="text-base font-semibold text-gray-900">App Screens</h2>
         <span class="text-xs text-gray-400">{{ screen_previews | length }} screen{{ 's' if screen_previews | length != 1 }}</span>
@@ -124,7 +124,7 @@
     </div>
 </div>
 {% elif icon_file and not screen_previews %}
-<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mb-6">
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
     <h2 class="text-base font-semibold text-gray-900 mb-3">App Preview</h2>
     <div class="flex items-center gap-4">
         <img src="/assets/{{ project.id }}/{{ icon_file }}" alt="App Icon"
@@ -137,7 +137,7 @@
 
 <!-- Visual Identity -->
 {% if visual_identity %}
-<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mb-6">
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
     <details open>
         <summary class="text-base font-semibold text-gray-900 cursor-pointer hover:text-blue-600">Visual Identity</summary>
         <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -392,7 +392,7 @@
 
 <!-- Quality Score -->
 {% if project.quality_score is not none %}
-<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
     <h2 class="text-base font-semibold text-gray-900 mb-3">Validation Score</h2>
     <div class="flex flex-wrap items-center gap-3">
         <span class="text-3xl font-bold {% if project.quality_score >= 8 %}text-green-600{% elif project.quality_score >= 5 %}text-yellow-600{% else %}text-red-600{% endif %}">
@@ -413,7 +413,7 @@
 
 <!-- Phase Artifacts -->
 {% if artifacts %}
-<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
     <h2 class="text-base font-semibold text-gray-900 mb-4">Phase Artifacts</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
@@ -490,7 +490,7 @@
 
 <!-- Review Details (expandable) -->
 {% if artifacts.review and not artifacts.review.parse_failed %}
-<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
     <details>
         <summary class="text-base font-semibold text-gray-900 cursor-pointer hover:text-blue-600">
             Review Details
@@ -566,7 +566,7 @@
 
 <!-- Logs -->
 {% if project.logs %}
-<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-6">
+<div class="bg-white rounded-xl p-5 sm:p-6 border border-gray-200 shadow-sm">
     <h2 class="text-base font-semibold text-gray-900 mb-4">Agent Logs</h2>
     <div class="space-y-0.5 font-mono text-xs max-h-96 overflow-y-auto overflow-x-auto">
         {% for log in project.logs | reverse %}
