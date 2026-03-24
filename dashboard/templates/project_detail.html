@@ -3,6 +3,7 @@
 {% block nav_projects %}active{% endblock %}
 
 {% block content %}
+<div x-data="projectDetail()" class="space-y-0">
 <div class="mb-4">
     <a href="/projects" class="text-blue-600 hover:text-blue-700 text-sm font-medium">&larr; Back to Projects</a>
 </div>
@@ -78,6 +79,18 @@
         {% endfor %}
     </div>
 </div>
+
+<!-- Sub-tab Navigation -->
+<div class="flex space-x-1 mb-6">
+    <span class="tab cursor-pointer px-3 py-1.5 rounded-lg text-sm font-medium transition-colors" :class="activeTab === 'overview' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'" @click="activeTab = 'overview'">Overview</span>
+    <span class="tab cursor-pointer px-3 py-1.5 rounded-lg text-sm font-medium transition-colors" :class="activeTab === 'testing' ? 'bg-blue-100 text-blue-700' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'" @click="activeTab = 'testing'">
+        Manual Testing
+        <span class="ml-1 text-xs" :class="activeTab === 'testing' ? 'text-blue-500' : 'text-gray-400'" x-text="checklistProgress"></span>
+    </span>
+</div>
+
+<!-- Overview Tab -->
+<div x-show="activeTab === 'overview'">
 
 <!-- App Screens Preview -->
 {% if screen_previews %}
@@ -563,6 +576,43 @@
 </div>
 {% endif %}
 
+</div><!-- end overview tab -->
+
+<!-- Manual Testing Tab -->
+<div x-show="activeTab === 'testing'">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h2 class="text-base font-semibold text-gray-900">Manual Testing Checklist</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Check off each item as you manually verify it. Progress is saved automatically.</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="text-sm font-medium" :class="allDone ? 'text-green-600' : 'text-gray-500'" x-text="checklistProgress"></span>
+                <div class="w-24 bg-gray-200 rounded-full h-2">
+                    <div class="h-2 rounded-full transition-all duration-300" :class="allDone ? 'bg-green-500' : 'bg-blue-500'" :style="'width:' + checklistPercent + '%'"></div>
+                </div>
+            </div>
+        </div>
+        <div class="divide-y divide-gray-100">
+            <template x-for="(item, idx) in checklist" :key="item.id">
+                <label class="flex items-center px-5 py-3 cursor-pointer hover:bg-gray-50 transition-colors">
+                    <input type="checkbox" :checked="item.done" @change="toggleItem(item)" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 mr-3 flex-shrink-0 cursor-pointer">
+                    <span class="text-sm transition-all duration-150" :class="item.done ? 'text-gray-400 line-through' : 'text-gray-900'" x-text="item.label"></span>
+                    <span x-show="item.id.startsWith('feature_')" class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[0.65rem] font-medium bg-purple-100 text-purple-700">Feature</span>
+                </label>
+            </template>
+        </div>
+        <div x-show="allDone" class="px-5 py-4 bg-green-50 border-t border-green-200">
+            <div class="flex items-center space-x-2">
+                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span class="text-sm font-medium text-green-700">All manual tests passed — this app is ready to ship!</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div><!-- end x-data wrapper -->
+
 <!-- Lightbox Modal -->
 <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center" onclick="if(event.target===this)closeLightbox()">
     <div class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
@@ -586,6 +636,36 @@
 </div>
 
 <script>
+function projectDetail() {
+    return {
+        activeTab: 'overview',
+        checklist: {{ checklist | tojson }},
+        get checklistProgress() {
+            const done = this.checklist.filter(i => i.done).length;
+            return done + '/' + this.checklist.length;
+        },
+        get checklistPercent() {
+            if (this.checklist.length === 0) return 0;
+            return Math.round((this.checklist.filter(i => i.done).length / this.checklist.length) * 100);
+        },
+        get allDone() {
+            return this.checklist.length > 0 && this.checklist.every(i => i.done);
+        },
+        async toggleItem(item) {
+            item.done = !item.done;
+            try {
+                await fetch('/projects/api/{{ project.id }}/checklist/' + item.id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ done: item.done }),
+                });
+            } catch (e) {
+                item.done = !item.done;
+            }
+        },
+    };
+}
+
 var lbGallery = [];
 var lbIndex = 0;
 

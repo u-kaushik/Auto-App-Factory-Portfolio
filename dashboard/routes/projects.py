@@ -1,4 +1,4 @@
-"""Project list, detail, and one-pager views."""
+"""Project list, detail, one-pager views, and manual testing checklists."""
 
 import json
 from pathlib import Path
@@ -10,6 +10,88 @@ from fastapi.templating import Jinja2Templates
 from config.settings import settings, AGENT_PERSONAS
 from orchestrator.project_manager import list_projects, load_project, save_project, append_log, PHASES
 from dashboard.utils import phase_progress, slugify
+
+
+# Default checklist items for manual testing of every app
+DEFAULT_CHECKLIST = [
+    {"id": "install", "label": "App installs and launches without crash", "done": False},
+    {"id": "onboarding", "label": "Onboarding flow works end-to-end", "done": False},
+    {"id": "core_feature", "label": "Core feature works as described in one-pager", "done": False},
+    {"id": "navigation", "label": "All navigation links/buttons work correctly", "done": False},
+    {"id": "edge_cases", "label": "Tested with empty states and edge-case inputs", "done": False},
+    {"id": "offline", "label": "App handles offline / poor connectivity gracefully", "done": False},
+    {"id": "permissions", "label": "Permission prompts are clear and handled on denial", "done": False},
+    {"id": "dark_mode", "label": "UI looks correct in dark mode (if supported)", "done": False},
+    {"id": "responsive", "label": "Layout works on different screen sizes", "done": False},
+    {"id": "monetization", "label": "Monetization / paywall flow tested", "done": False},
+    {"id": "app_store", "label": "App Store listing copy reviewed and accurate", "done": False},
+    {"id": "promo_video", "label": "Promo video plays and matches the app", "done": False},
+    {"id": "final_signoff", "label": "Final sign-off — ready to ship", "done": False},
+]
+
+
+def _checklist_path(project_id: str) -> Path:
+    return settings.outputs_dir / project_id / "manual_checklist.json"
+
+
+def _load_one_pager_features(project_id: str) -> list[dict]:
+    """Extract feature-specific checklist items from the one-pager."""
+    op_path = settings.outputs_dir / project_id / "one_pager.json"
+    if not op_path.exists():
+        return []
+    try:
+        with open(op_path) as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return []
+
+    features = data.get("core_features") or data.get("features") or []
+    items = []
+    for i, f in enumerate(features):
+        name = f.get("name") if isinstance(f, dict) else str(f)
+        if name:
+            items.append({
+                "id": f"feature_{i}",
+                "label": f"Test feature: {name}",
+                "done": False,
+            })
+    return items
+
+
+def _load_checklist(project_id: str) -> list[dict]:
+    """Load checklist for a project, creating defaults + feature items if none exists."""
+    path = _checklist_path(project_id)
+    if path.exists():
+        try:
+            with open(path) as f:
+                stored = json.load(f)
+            # Merge any new features that weren't in the saved checklist
+            stored_ids = {item["id"] for item in stored}
+            feature_items = _load_one_pager_features(project_id)
+            for fi in feature_items:
+                if fi["id"] not in stored_ids:
+                    idx = next((i for i, x in enumerate(stored) if x["id"] == "core_feature"), 2) + 1
+                    stored.insert(idx, fi)
+            return stored
+        except (json.JSONDecodeError, IOError):
+            pass
+
+    # Build fresh checklist: default items + feature-specific items
+    checklist = [item.copy() for item in DEFAULT_CHECKLIST]
+    feature_items = _load_one_pager_features(project_id)
+    if feature_items:
+        idx = next((i for i, x in enumerate(checklist) if x["id"] == "core_feature"), 2) + 1
+        for fi in reversed(feature_items):
+            checklist.insert(idx, fi)
+    return checklist
+
+
+def _save_checklist(project_id: str, checklist: list[dict]) -> None:
+    path = _checklist_path(project_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(checklist, f, indent=2)
+
 
 router = APIRouter(prefix="/projects")
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
@@ -241,6 +323,8 @@ async def project_detail(request: Request, project_id: str):
     if one_pager_data:
         tagline = one_pager_data.get("tagline", "") or one_pager_data.get("description", "")
 
+    checklist = _load_checklist(project_id)
+
     return templates.TemplateResponse(request, name="project_detail.html", context={
         "project": project,
         "project_slug": slugify(project.name),
@@ -261,6 +345,7 @@ async def project_detail(request: Request, project_id: str):
         "visual_identity": vi_data,
         "vi_palettes": vi_palettes,
         "vi_rationale": vi_rationale,
+        "checklist": checklist,
     })
 
 
@@ -293,6 +378,43 @@ async def api_project_detail(project_id: str):
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
     return project.model_dump()
+
+
+# --- Manual Testing Checklist Endpoints ---
+
+
+@router.get("/api/{project_id}/checklist")
+async def get_checklist(project_id: str):
+    """Return the manual testing checklist for a project."""
+    project = load_project(project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return _load_checklist(project_id)
+
+
+@router.put("/api/{project_id}/checklist/{item_id}")
+async def toggle_checklist_item(project_id: str, item_id: str, request: Request):
+    """Toggle a single checklist item's done state."""
+    project = load_project(project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    body = await request.json()
+    done = body.get("done", False)
+
+    checklist = _load_checklist(project_id)
+    found = False
+    for item in checklist:
+        if item["id"] == item_id:
+            item["done"] = bool(done)
+            found = True
+            break
+
+    if not found:
+        raise HTTPException(status_code=404, detail="Checklist item not found")
+
+    _save_checklist(project_id, checklist)
+    return {"ok": True, "item_id": item_id, "done": done}
 
 
 # Serve asset images (icons, screenshots) — mounted outside /projects prefix
