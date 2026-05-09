@@ -34,7 +34,14 @@ class IdeationAgent(BaseAgent):
         with open(research_path) as f:
             research_data = json.load(f)
 
+        teardown_path = settings.outputs_dir / self.project.id / "teardown.json"
+        teardown_data = {}
+        if teardown_path.exists():
+            with open(teardown_path) as f:
+                teardown_data = json.load(f)
+
         research_json = json.dumps(research_data, indent=2)
+        teardown_json = json.dumps(teardown_data, indent=2)
 
         # Load and fill the prompt template
         template = load_prompt_template("ideation")
@@ -44,7 +51,11 @@ class IdeationAgent(BaseAgent):
                 error="Ideation prompt template not found",
             )
 
-        prompt = template.replace("{research_json}", research_json)
+        prompt = (
+            template
+            .replace("{research_json}", research_json)
+            .replace("{teardown_json}", teardown_json)
+        )
 
         self.log("Designing app architecture, paywall strategy, and technical spec")
 
@@ -90,7 +101,10 @@ class IdeationAgent(BaseAgent):
         from orchestrator.project_manager import OnePager
 
         one_pager = self.project.one_pager or OnePager()
-        one_pager.research_findings = json.dumps(research_data)
+        one_pager.research_findings = json.dumps({
+            "research": research_data,
+            "teardown": teardown_data,
+        })
 
         if isinstance(blueprint, dict):
             app_name = blueprint.get("app_name", self.project.name)

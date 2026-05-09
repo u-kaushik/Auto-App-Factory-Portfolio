@@ -6,7 +6,7 @@ from orchestrator.project_manager import PHASES
 # --- Constants ---
 
 BUILDING_PHASES = frozenset(
-    ["research", "validation", "ideation", "build", "review",
+    ["research", "teardown", "ideation", "build", "review",
      "monetization", "visual_identity", "app_store_prep", "marketing",
      "promo_video", "content_production"]
 )
@@ -19,7 +19,7 @@ COLOR_PALETTE = [
 
 PHASE_LABELS = {
     "research": "Sola researching",
-    "validation": "Val validating",
+    "teardown": "Tess tearing down",
     "ideation": "Archie validating",
     "build": "Kai building",
     "review": "Iris reviewing",

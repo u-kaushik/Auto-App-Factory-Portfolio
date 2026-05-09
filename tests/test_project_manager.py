@@ -98,15 +98,15 @@ class TestListProjects:
 class TestPhaseTransitions:
     def test_valid_transition(self, mock_settings):
         p = create_project("TestApp")
-        updated = transition_phase(p.id, "ideation")
-        assert updated.current_phase == "ideation"
+        updated = transition_phase(p.id, "teardown")
+        assert updated.current_phase == "teardown"
         assert len(updated.phase_history) == 2
         assert updated.phase_history[0].completed_at is not None
 
     def test_invalid_transition_raises(self, mock_settings):
         p = create_project("TestApp")
         with pytest.raises(ValueError, match="Invalid transition"):
-            transition_phase(p.id, "build")  # Can't skip ideation and validation
+            transition_phase(p.id, "ideation")  # Can't skip teardown
 
     def test_completed_transition(self, mock_settings):
         # Walk through all phases to completion
@@ -122,7 +122,7 @@ class TestPhaseTransitions:
 
     def test_nonexistent_project_raises(self, mock_settings):
         with pytest.raises(ValueError, match="not found"):
-            transition_phase("nonexistent", "ideation")
+            transition_phase("nonexistent", "teardown")
 
 
 class TestReviewRALP:
@@ -131,9 +131,9 @@ class TestReviewRALP:
     def test_fail_sends_back_to_build(self, mock_settings):
         p = create_project("TestApp")
         # Advance to review phase
+        transition_phase(p.id, "teardown")
         transition_phase(p.id, "ideation")
         transition_phase(p.id, "visual_identity")
-        transition_phase(p.id, "validation")
         transition_phase(p.id, "build")
         transition_phase(p.id, "review")
 
@@ -146,9 +146,9 @@ class TestReviewRALP:
 
     def test_three_failures_flags_for_human(self, mock_settings):
         p = create_project("TestApp")
+        transition_phase(p.id, "teardown")
         transition_phase(p.id, "ideation")
         transition_phase(p.id, "visual_identity")
-        transition_phase(p.id, "validation")
         transition_phase(p.id, "build")
         transition_phase(p.id, "review")
 
@@ -170,9 +170,9 @@ class TestReviewRALP:
     def test_review_can_advance_to_monetization(self, mock_settings):
         """Review PASS advances directly to monetization (no quality_gates phase)."""
         p = create_project("TestApp")
+        transition_phase(p.id, "teardown")
         transition_phase(p.id, "ideation")
         transition_phase(p.id, "visual_identity")
-        transition_phase(p.id, "validation")
         transition_phase(p.id, "build")
         transition_phase(p.id, "review")
         p = transition_phase(p.id, "monetization")

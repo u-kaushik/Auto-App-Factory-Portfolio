@@ -17,7 +17,7 @@ class MockAgent(BaseAgent):
     phase_name = "research"
 
     async def execute(self) -> AgentResult:
-        return AgentResult(success=True, next_phase="ideation")
+        return AgentResult(success=True, next_phase="teardown")
 
 
 class FailingAgent(BaseAgent):
@@ -46,7 +46,7 @@ class TestDispatchProject:
 
         # Check that the project was transitioned
         loaded = load_project(p.id)
-        assert loaded.current_phase == "ideation"
+        assert loaded.current_phase == "teardown"
 
     def test_skips_completed_projects(self, mock_settings):
         p = create_project("TestApp")

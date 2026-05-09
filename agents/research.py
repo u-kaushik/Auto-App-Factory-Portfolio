@@ -123,7 +123,7 @@ class ResearchAgent(BaseAgent):
 
         return AgentResult(
             success=True,
-            next_phase="ideation",
+            next_phase="teardown",
             artifacts=[str(output_path)],
         )
 

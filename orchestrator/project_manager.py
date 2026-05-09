@@ -59,9 +59,9 @@ class ProjectState(BaseModel):
 # Phase ordering
 PHASES = [
     "research",
+    "teardown",
     "ideation",
     "visual_identity",
-    "validation",
     "build",
     "review",
     "monetization",
@@ -73,10 +73,10 @@ PHASES = [
 ]
 
 VALID_TRANSITIONS: dict[str, list[str]] = {
-    "research": ["ideation"],
+    "research": ["teardown"],
+    "teardown": ["ideation", "needs_human_review", "failed"],
     "ideation": ["visual_identity"],
-    "visual_identity": ["validation"],
-    "validation": ["build", "needs_human_review", "failed"],
+    "visual_identity": ["build"],
     "build": ["review"],
     "review": ["monetization", "build", "needs_human_review"],
     "monetization": ["app_store_prep"],
