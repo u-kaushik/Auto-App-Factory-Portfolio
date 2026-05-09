@@ -61,10 +61,12 @@ PHASES = [
     "research",
     "ideation",
     "visual_identity",
+    "validation",
     "build",
     "review",
     "monetization",
     "app_store_prep",
+    "promo_video",
     "marketing",
     "content_production",
     "completed",
@@ -73,7 +75,8 @@ PHASES = [
 VALID_TRANSITIONS: dict[str, list[str]] = {
     "research": ["ideation"],
     "ideation": ["visual_identity"],
-    "visual_identity": ["build"],
+    "visual_identity": ["validation"],
+    "validation": ["build", "needs_human_review", "failed"],
     "build": ["review"],
     "review": ["monetization", "build", "needs_human_review"],
     "monetization": ["app_store_prep"],
@@ -208,6 +211,8 @@ def transition_phase(project_id: str, next_phase: str) -> ProjectState:
         elif next_phase == "needs_human_review":
             project.status = "needs_human_review"
             project.flagged_for_human = True
+        elif next_phase == "failed":
+            project.status = "failed"
 
         save_project(project)
         return project

@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from config.settings import settings
+from dashboard.utils import weekend_validation_benchmark
 from orchestrator.project_manager import list_projects
 from trend_spy.backends import CATEGORIES
 from trend_spy.collector import APP_STORE_TO_TREND
@@ -248,6 +249,7 @@ async def gtm_page(request: Request, project_id: str = ""):
         "content_assets": content_assets,
         "aso_keywords": aso_keywords,
         "project_trend_cats": project_trend_cats,
+        "weekend_validation": weekend_validation_benchmark(),
         **slideshow_intel,
     })
 

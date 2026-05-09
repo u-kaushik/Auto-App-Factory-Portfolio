@@ -106,7 +106,7 @@ class TestPhaseTransitions:
     def test_invalid_transition_raises(self, mock_settings):
         p = create_project("TestApp")
         with pytest.raises(ValueError, match="Invalid transition"):
-            transition_phase(p.id, "build")  # Can't skip ideation
+            transition_phase(p.id, "build")  # Can't skip ideation and validation
 
     def test_completed_transition(self, mock_settings):
         # Walk through all phases to completion
@@ -132,6 +132,8 @@ class TestReviewRALP:
         p = create_project("TestApp")
         # Advance to review phase
         transition_phase(p.id, "ideation")
+        transition_phase(p.id, "visual_identity")
+        transition_phase(p.id, "validation")
         transition_phase(p.id, "build")
         transition_phase(p.id, "review")
 
@@ -145,14 +147,16 @@ class TestReviewRALP:
     def test_three_failures_flags_for_human(self, mock_settings):
         p = create_project("TestApp")
         transition_phase(p.id, "ideation")
+        transition_phase(p.id, "visual_identity")
+        transition_phase(p.id, "validation")
         transition_phase(p.id, "build")
         transition_phase(p.id, "review")
 
-        # Fail 3 times
-        for i in range(3):
+        # Fail until the configured max-attempt threshold escalates
+        for i in range(mock_settings.quality_gate_max_attempts):
             next_phase = fail_quality_gate(p.id, 0, [f"Failure {i+1}"])
-            if i < 2:
-                # After first two failures, goes back to build
+            if i < mock_settings.quality_gate_max_attempts - 1:
+                # Until the final failure, goes back to build
                 assert next_phase == "build"
                 # Re-advance to review
                 transition_phase(p.id, "build")
@@ -161,12 +165,14 @@ class TestReviewRALP:
         # Third failure escalates
         assert next_phase == "needs_human_review"
         loaded = load_project(p.id)
-        assert loaded.quality_attempts == 3
+        assert loaded.quality_attempts == mock_settings.quality_gate_max_attempts
 
     def test_review_can_advance_to_monetization(self, mock_settings):
         """Review PASS advances directly to monetization (no quality_gates phase)."""
         p = create_project("TestApp")
         transition_phase(p.id, "ideation")
+        transition_phase(p.id, "visual_identity")
+        transition_phase(p.id, "validation")
         transition_phase(p.id, "build")
         transition_phase(p.id, "review")
         p = transition_phase(p.id, "monetization")

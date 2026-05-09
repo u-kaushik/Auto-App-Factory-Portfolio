@@ -77,7 +77,7 @@ class VisualIdentityAgent(BaseAgent):
 
         return AgentResult(
             success=True,
-            next_phase="build",
+            next_phase="validation",
             artifacts=[str(output_path)],
         )
 

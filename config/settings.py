@@ -18,6 +18,13 @@ AGENT_PERSONAS = {
         "image": "/static/img/avatars/Sola.png",
         "color": "bg-amber-500",
     },
+    "validation": {
+        "name": "Val",
+        "role": "Rapid Validation",
+        "avatar": "VA",
+        "image": "/static/img/avatars/Sola.png",
+        "color": "bg-green-500",
+    },
     "ideation": {
         "name": "Archie",
         "role": "Architect",

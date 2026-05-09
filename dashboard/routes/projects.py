@@ -9,7 +9,7 @@ from fastapi.templating import Jinja2Templates
 
 from config.settings import settings, AGENT_PERSONAS
 from orchestrator.project_manager import list_projects, load_project, save_project, append_log, PHASES
-from dashboard.utils import phase_progress, slugify
+from dashboard.utils import phase_progress, slugify, weekend_validation_benchmark
 
 
 # Default checklist items for manual testing of every app
@@ -168,6 +168,7 @@ async def project_detail(request: Request, project_id: str):
     artifacts = {}
     artifact_files = [
         ("build_meta", "build_meta.json"),
+        ("validation", "validation.json"),
         ("review", "review.json"),
         ("monetization", "monetization.json"),
         ("app_store_prep", "app_store_prep.json"),
@@ -346,6 +347,7 @@ async def project_detail(request: Request, project_id: str):
         "vi_palettes": vi_palettes,
         "vi_rationale": vi_rationale,
         "checklist": checklist,
+        "weekend_validation": weekend_validation_benchmark(),
     })
 
 

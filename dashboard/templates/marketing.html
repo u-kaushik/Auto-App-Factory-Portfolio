@@ -193,6 +193,32 @@ window.__gtmTrendCats = {{ project_trend_cats | tojson }};
         {% if selected %}
         {% set m = selected.marketing %}
 
+        <div class="mb-8">
+            <h2 class="text-base font-bold text-gray-900 mb-3">Weekend Presell Benchmark</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                    <div class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Spend</div>
+                    <div class="text-2xl font-bold text-gray-900">{{ weekend_validation.spend }}</div>
+                </div>
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+                    <div class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1">Traffic</div>
+                    <div class="text-2xl font-bold text-gray-900">{{ weekend_validation.traffic }}</div>
+                </div>
+                <div class="bg-white rounded-xl border border-red-200 shadow-sm p-5">
+                    <div class="text-xs font-medium text-red-500 uppercase tracking-wider mb-1">Fail</div>
+                    <div class="text-2xl font-bold text-red-700">{{ weekend_validation.fail }}</div>
+                </div>
+                <div class="bg-white rounded-xl border border-green-200 shadow-sm p-5">
+                    <div class="text-xs font-medium text-green-600 uppercase tracking-wider mb-1">Pass</div>
+                    <div class="text-2xl font-bold text-green-700">{{ weekend_validation.pass }}</div>
+                </div>
+                <div class="bg-white rounded-xl border border-emerald-200 shadow-sm p-5">
+                    <div class="text-xs font-medium text-emerald-600 uppercase tracking-wider mb-1">Strong Pass</div>
+                    <div class="text-2xl font-bold text-emerald-700">{{ weekend_validation.strong_pass }}</div>
+                </div>
+            </div>
+        </div>
+
         <!-- Account badges -->
         {% if m.content_accounts %}
         <div class="flex flex-wrap items-center gap-2 mb-4">

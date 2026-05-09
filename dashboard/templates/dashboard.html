@@ -199,6 +199,31 @@
                                     </div>
                                 </div>
                                 {% endif %}
+                                <div class="lg:col-span-2">
+                                    <h4>Weekend Presell Gate</h4>
+                                    <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mt-1">
+                                        <div class="rounded-lg border border-gray-100 px-2 py-1.5">
+                                            <span class="block text-[10px] font-semibold text-gray-400 uppercase">Spend</span>
+                                            <span class="text-xs font-semibold text-gray-800">{{ weekend_validation.spend }}</span>
+                                        </div>
+                                        <div class="rounded-lg border border-gray-100 px-2 py-1.5">
+                                            <span class="block text-[10px] font-semibold text-gray-400 uppercase">Traffic</span>
+                                            <span class="text-xs font-semibold text-gray-800">{{ weekend_validation.traffic }}</span>
+                                        </div>
+                                        <div class="rounded-lg border border-red-100 bg-red-50 px-2 py-1.5">
+                                            <span class="block text-[10px] font-semibold text-red-400 uppercase">Fail</span>
+                                            <span class="text-xs font-semibold text-red-700">{{ weekend_validation.fail }}</span>
+                                        </div>
+                                        <div class="rounded-lg border border-green-100 bg-green-50 px-2 py-1.5">
+                                            <span class="block text-[10px] font-semibold text-green-500 uppercase">Pass</span>
+                                            <span class="text-xs font-semibold text-green-700">{{ weekend_validation.pass }}</span>
+                                        </div>
+                                        <div class="rounded-lg border border-emerald-100 bg-emerald-50 px-2 py-1.5">
+                                            <span class="block text-[10px] font-semibold text-emerald-500 uppercase">Strong</span>
+                                            <span class="text-xs font-semibold text-emerald-700">{{ weekend_validation.strong_pass }}</span>
+                                        </div>
+                                    </div>
+                                </div>
                                 {% if item.one_pager.monetization_strategy %}
                                 <div class="lg:col-span-2">
                                     <h4>Monetization Strategy</h4>
@@ -426,12 +451,14 @@ function dashboardApp() {
     const agents = {
         research: { name: 'Sola', avatar: 'SO', image: '/static/img/avatars/Sola.png', color: 'bg-amber-500' },
         discovery: { name: 'Sola', avatar: 'SO', image: '/static/img/avatars/Sola.png', color: 'bg-amber-500' },
+        validation: { name: 'Val', avatar: 'VA', image: '/static/img/avatars/Sola.png', color: 'bg-green-500' },
         ideation: { name: 'Archie', avatar: 'AR', image: '/static/img/avatars/Archie.png', color: 'bg-purple-500' },
         product_management: { name: 'Quinn', avatar: 'QU', image: '/static/img/avatars/Quinn.png', color: 'bg-rose-500' },
         build: { name: 'Kai', avatar: 'KA', image: '/static/img/avatars/Kai.png', color: 'bg-blue-500' },
         review: { name: 'Iris', avatar: 'IR', image: '/static/img/avatars/Iris.png', color: 'bg-emerald-500' },
         monetization: { name: 'Penny', avatar: 'PE', image: '/static/img/avatars/Penny.png', color: 'bg-lime-500' },
         app_store_prep: { name: 'Echo', avatar: 'EC', image: '/static/img/avatars/Echo.png', color: 'bg-pink-500' },
+        promo_video: { name: 'Grace', avatar: 'GR', image: '/static/img/avatars/Grace.png', color: 'bg-violet-500' },
         devops: { name: 'Dash', avatar: 'DA', image: '/static/img/avatars/Dash.png', color: 'bg-orange-500' },
         marketing: { name: 'Echo', avatar: 'EC', image: '/static/img/avatars/Echo.png', color: 'bg-pink-500' },
         content_production: { name: 'Luna', avatar: 'LU', image: '/static/img/avatars/Luna.png', color: 'bg-fuchsia-500' },

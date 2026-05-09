@@ -15,6 +15,7 @@ from dashboard.utils.project_helpers import (
     PHASE_LABELS,
     STATUS_LABELS,
 )
+from dashboard.utils.validation import weekend_validation_benchmark
 
 __all__ = [
     "phase_progress",
@@ -30,4 +31,5 @@ __all__ = [
     "COLOR_PALETTE",
     "PHASE_LABELS",
     "STATUS_LABELS",
+    "weekend_validation_benchmark",
 ]

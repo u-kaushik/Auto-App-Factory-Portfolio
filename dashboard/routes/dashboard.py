@@ -23,6 +23,7 @@ from dashboard.utils import (
     slugify,
     BUILDING_PHASES,
     STATUS_LABELS,
+    weekend_validation_benchmark,
 )
 
 router = APIRouter()
@@ -107,6 +108,7 @@ async def dashboard_overview(request: Request):
         "paused_projects": paused_data,
         "queue_items": queue,
         "agent_personas": AGENT_PERSONAS,
+        "weekend_validation": weekend_validation_benchmark(),
     })
 
 
